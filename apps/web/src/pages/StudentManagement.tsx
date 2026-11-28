@@ -67,6 +67,7 @@ export const StudentManagement: React.FC = () => {
   useBodyScrollLock(showAdmitModal);
   const [admitLoading, setAdmitLoading] = useState(false);
   const [admitError, setAdmitError] = useState<string | null>(null);
+  const [admit1Errors, setAdmit1Errors] = useState<Record<string, string>>({});
   const [showParentPassword, setShowParentPassword] = useState(false);
   const [matchedParent, setMatchedParent] = useState<{
     found: boolean;
@@ -1031,25 +1032,24 @@ Please keep this login and password safe. Use your registered mobile number and 
   };
 
   const handleProceedFromAdmitStep1 = () => {
-    if (!formData.firstName.trim() || !formData.lastName.trim()) {
-      setAdmitError('Student first name and last name are required.');
-      return;
-    }
+    const errs: Record<string, string> = {};
+    if (!formData.firstName.trim()) errs.firstName = 'First name is required.';
+    if (!formData.lastName.trim()) errs.lastName = 'Last name is required.';
     if (formData.studentPhone.trim()) {
       const err = getPhoneValidationError(formData.studentPhone, false);
-      if (err) {
-        setAdmitError(`Student Phone: ${err}`);
-        return;
-      }
+      if (err) errs.studentPhone = err;
     }
     if (formData.studentEmail.trim()) {
       const err = getEmailValidationError(formData.studentEmail, false);
-      if (err) {
-        setAdmitError(`Student Email: ${err}`);
-        return;
-      }
+      if (err) errs.studentEmail = err;
+    }
+    setAdmit1Errors(errs);
+    if (Object.keys(errs).length > 0) {
+      setAdmitError(null);
+      return;
     }
     setAdmitError(null);
+    setAdmit1Errors({});
     setAdmitStep(2);
   };
 
@@ -1796,6 +1796,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                   setShowAdmitModal(false);
                   setAdmitStep(1);
                   setAdmitError(null);
+                  setAdmit1Errors({});
                 }}
                 className="text-[#94A3B8] hover:text-[#0F172A] p-1.5 rounded-xl hover:bg-[#F8FAFC] transition"
               >
@@ -1998,14 +1999,24 @@ Please keep this login and password safe. Use your registered mobile number and 
                         <input
                           type="tel"
                           value={formData.studentPhone}
-                          onChange={(e) => setFormData({ ...formData, studentPhone: e.target.value })}
+                          onChange={(e) => {
+                            const val = sanitizePhoneInput(e.target.value);
+                            setFormData({ ...formData, studentPhone: val });
+                            if (admit1Errors.studentPhone) setAdmit1Errors((prev) => { const cp = { ...prev }; delete cp.studentPhone; return cp; });
+                          }}
                           placeholder="e.g. +91 9876543210"
-                          className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 ${admit1Errors.studentPhone ? 'border-rose-500 bg-rose-50/50' : 'border-[#E2E8F0]'}`}
                         />
                       </div>
-                      <p className="text-[10px] text-[#94A3B8] mt-0.5">
-                        Optional student's own mobile. If sharing guardian's phone, you can leave this blank.
-                      </p>
+                      {admit1Errors.studentPhone ? (
+                        <p className="text-[10px] text-rose-600 font-medium mt-0.5 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />{admit1Errors.studentPhone}
+                        </p>
+                      ) : (
+                        <p className="text-[10px] text-[#94A3B8] mt-0.5">
+                          Optional student's own mobile. If sharing guardian's phone, you can leave this blank.
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -2017,10 +2028,18 @@ Please keep this login and password safe. Use your registered mobile number and 
                         required
                         autoFocus
                         value={formData.firstName}
-                        onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, firstName: e.target.value });
+                          if (admit1Errors.firstName) setAdmit1Errors((prev) => { const cp = { ...prev }; delete cp.firstName; return cp; });
+                        }}
                         placeholder="e.g. Aarav"
-                        className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                        className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 ${admit1Errors.firstName ? 'border-rose-500 bg-rose-50/50' : 'border-[#E2E8F0]'}`}
                       />
+                      {admit1Errors.firstName && (
+                        <p className="text-[10px] text-rose-600 font-medium mt-0.5 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />{admit1Errors.firstName}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[#006FFF] mb-1">Last Name *</label>
@@ -2028,10 +2047,18 @@ Please keep this login and password safe. Use your registered mobile number and 
                         type="text"
                         required
                         value={formData.lastName}
-                        onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, lastName: e.target.value });
+                          if (admit1Errors.lastName) setAdmit1Errors((prev) => { const cp = { ...prev }; delete cp.lastName; return cp; });
+                        }}
                         placeholder="e.g. Sharma"
-                        className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                        className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 ${admit1Errors.lastName ? 'border-rose-500 bg-rose-50/50' : 'border-[#E2E8F0]'}`}
                       />
+                      {admit1Errors.lastName && (
+                        <p className="text-[10px] text-rose-600 font-medium mt-0.5 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />{admit1Errors.lastName}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -2045,11 +2072,19 @@ Please keep this login and password safe. Use your registered mobile number and 
                         <input
                           type="email"
                           value={formData.studentEmail}
-                          onChange={(e) => setFormData({ ...formData, studentEmail: e.target.value })}
+                          onChange={(e) => {
+                            setFormData({ ...formData, studentEmail: e.target.value });
+                            if (admit1Errors.studentEmail) setAdmit1Errors((prev) => { const cp = { ...prev }; delete cp.studentEmail; return cp; });
+                          }}
                           placeholder="e.g. student@example.com"
-                          className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 ${admit1Errors.studentEmail ? 'border-rose-500 bg-rose-50/50' : 'border-[#E2E8F0]'}`}
                         />
                       </div>
+                      {admit1Errors.studentEmail && (
+                        <p className="text-[10px] text-rose-600 font-medium mt-0.5 flex items-center gap-1">
+                          <AlertTriangle className="w-3 h-3 shrink-0" />{admit1Errors.studentEmail}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-[#006FFF] mb-1">Gender</label>
