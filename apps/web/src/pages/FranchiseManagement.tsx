@@ -79,7 +79,7 @@ export const FranchiseManagement: React.FC = () => {
   // Modals
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createModalTab, setCreateModalTab] = useState<'profile' | 'model' | 'financials' | 'review'>('profile');
-  const [visitedTabs, setVisitedTabs] = useState<Set<'profile' | 'model' | 'financials' | 'review'>>(new Set(['profile']));
+  const [completedSteps, setCompletedSteps] = useState<Set<'profile' | 'model' | 'financials'>>(new Set());
   const [isLocatingPincode, setIsLocatingPincode] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [createdResultModal, setCreatedResultModal] = useState<any>(null);
@@ -635,6 +635,21 @@ export const FranchiseManagement: React.FC = () => {
     return true;
   };
 
+  const getRevenueShareTotal = () => {
+    const dg = Number(createForm.initialAgreement.digitalGuruRevenuePercentage ?? 0);
+    const pt = Number(createForm.initialAgreement.partnerRevenuePercentage ?? 0);
+    return {
+      dg,
+      pt,
+      total: Math.round((dg + pt) * 100) / 100,
+    };
+  };
+
+  const isRevenueSplitValid = () => {
+    const { dg, pt, total } = getRevenueShareTotal();
+    return dg >= 0 && pt >= 0 && dg <= 100 && pt <= 100 && total === 100;
+  };
+
   const validateModelStep = () => {
     if (!createForm.initialAgreement.startDate) {
       showToast('Agreement Start Date is required', 'error');
@@ -644,22 +659,18 @@ export const FranchiseManagement: React.FC = () => {
       showToast('Agreement End Date is required', 'error');
       return false;
     }
+    if (!isRevenueSplitValid()) {
+      const { total } = getRevenueShareTotal();
+      showToast(`Revenue share total must equal 100% (currently ${total}%)`, 'error');
+      return false;
+    }
     return true;
   };
 
   const validateFinancialsStep = () => {
-    const dg = Number(createForm.initialAgreement.digitalGuruRevenuePercentage || 0);
-    const pt = Number(createForm.initialAgreement.partnerRevenuePercentage || 0);
-    if (dg + pt !== 100) {
-      showToast(`Revenue share total must equal 100% (currently ${dg + pt}%)`, 'error');
-      return false;
-    }
-    if (createForm.initialAgreement.calculationMethod === 'FIXED_ANNUAL' && !Number(createForm.initialAgreement.annualRoyaltyAmount)) {
-      showToast('Please specify the agreed Annual Commercial Fee', 'error');
-      return false;
-    }
-    if (createForm.initialAgreement.calculationMethod === 'PER_STUDENT' && !Number(createForm.initialAgreement.perStudentFee)) {
-      showToast('Please specify the fee per active student', 'error');
+    if (!isRevenueSplitValid()) {
+      const { total } = getRevenueShareTotal();
+      showToast(`Revenue share total must equal 100% (currently ${total}%)`, 'error');
       return false;
     }
     return true;
@@ -750,22 +761,184 @@ export const FranchiseManagement: React.FC = () => {
     (!createForm.authorizedContact?.phone || isValidPhone(createForm.authorizedContact.phone))
   );
 
-  // A step is only considered complete if the user has reached/validated it, not automatically pre-checked ahead of time
+  const resetCreateWizard = () => {
+    setCreateForm(initialCreateForm);
+    setCompletedSteps(new Set());
+    setCreateModalTab('profile');
+    setValidationErrors({});
+  };
+
+  const closeCreateModal = () => {
+    setShowCreateModal(false);
+    resetCreateWizard();
+  };
+
+  const invalidateModelAndFinancialSteps = () => {
+    setCompletedSteps((prev) => {
+      if (!prev.has('model') && !prev.has('financials')) return prev;
+      const next = new Set(prev);
+      next.delete('model');
+      next.delete('financials');
+      return next;
+    });
+  };
+
+  const PRESET_SUBTITLES: Record<string, string> = {
+    NEW_CENTRE_JOINT_INVESTMENT: 'Joint Setup • 50:50 Rev • Monthly',
+    EXISTING_CENTRE: 'Existing Infra • 45:55 Rev • Monthly',
+    CUSTOM_AGREEMENT: 'Custom Share & Terms',
+  };
+
+  const getAgreementPresetSubtitle = (tmpl: any) => {
+    if (tmpl.subtitle) return tmpl.subtitle;
+    if (PRESET_SUBTITLES[tmpl.type]) return PRESET_SUBTITLES[tmpl.type];
+    const defs = tmpl.defaults || {};
+    return `${defs.digitalGuruRevenuePercentage ?? 50}:${defs.partnerRevenuePercentage ?? 50} Rev • ${defs.settlementFrequency || 'MONTHLY'}`;
+  };
+
+  const updateCreateRevenueShare = (party: 'digitalGuru' | 'partner', rawValue: string, onAfterChange?: () => void) => {
+    const parsed = rawValue === '' ? 0 : Number(rawValue);
+    if (!Number.isFinite(parsed)) return;
+    const clamped = Math.round(Math.min(100, Math.max(0, parsed)) * 100) / 100;
+    const counterpart = Math.round((100 - clamped) * 100) / 100;
+    const dgPct = party === 'digitalGuru' ? clamped : counterpart;
+    const partnerPct = party === 'partner' ? clamped : counterpart;
+
+    setCreateForm((prev) => ({
+      ...prev,
+      initialAgreement: {
+        ...prev.initialAgreement,
+        digitalGuruRevenuePercentage: dgPct,
+        partnerRevenuePercentage: partnerPct,
+        royaltyPercentage: dgPct,
+      },
+    }));
+    onAfterChange?.();
+  };
+
+  const renderRevenueShareInputs = (options?: { compact?: boolean; onAfterChange?: () => void }) => {
+    const { total } = getRevenueShareTotal();
+    const isCustom = createForm.initialAgreement.agreementType === 'CUSTOM_AGREEMENT';
+    return (
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-slate-800">Revenue Sharing Split</span>
+            {isCustom && (
+              <span className="px-2 py-0.5 rounded-full bg-blue-50 text-[#006FFF] border border-blue-200 text-[10px] font-bold">
+                Custom Split
+              </span>
+            )}
+          </div>
+          <span
+            className={`px-2 py-0.5 rounded text-[10px] font-bold ${total === 100
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-rose-100 text-rose-800'
+              }`}
+          >
+            Total: {total}% (Must = 100%)
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Digital Ghuru Revenue Share (%) *</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="any"
+              required
+              value={createForm.initialAgreement.digitalGuruRevenuePercentage}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => updateCreateRevenueShare('digitalGuru', e.target.value, options?.onAfterChange)}
+              className={`mt-1 w-full px-3 ${options?.compact ? 'py-2' : 'py-1.5'} border rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#006FFF]`}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-700">Franchise Partner Revenue Share (%) *</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              step="any"
+              required
+              value={createForm.initialAgreement.partnerRevenuePercentage}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => updateCreateRevenueShare('partner', e.target.value, options?.onAfterChange)}
+              className={`mt-1 w-full px-3 ${options?.compact ? 'py-2' : 'py-1.5'} border rounded-lg text-sm bg-white focus:ring-2 focus:ring-[#006FFF]`}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  // Steps with pre-filled defaults are only marked complete after the user explicitly advances past them
   const isModelStepComplete = Boolean(
     isProfileStepComplete &&
-    visitedTabs.has('model') &&
+    completedSteps.has('model') &&
     createForm.initialAgreement.startDate &&
-    createForm.initialAgreement.endDate
+    createForm.initialAgreement.endDate &&
+    isRevenueSplitValid()
+  );
+
+  const formatDirectExpensesForParty = (party: 'DIGITAL_GURU' | 'PARTNER', fallback: string) => {
+    const labels: Record<string, string> = {
+      rent: 'Building Rent',
+      trainerSalaries: 'Certified Trainers',
+      staffSalaries: 'Staff Salaries',
+      operationalSetup: 'Operational Setup',
+      utilities: 'Utilities',
+      utilitiesMaintenance: 'Utilities',
+      marketing: 'Initial Marketing',
+      marketingAdvertising: 'Initial Marketing',
+      other: 'Other Operations',
+    };
+    const items = Object.entries(createForm.initialAgreement.expenseResponsibilities || {})
+      .filter(([, v]) => v === party || (typeof v === 'object' && (v as any)?.payer === party))
+      .map(([k]) => labels[k] || k);
+    return items.length > 0 ? items.join(', ') : fallback;
+  };
+
+  const renderCalculationBasisOptions = (legacyCurrentValue?: string) => (
+    <>
+      <option value="GROSS_COURSE_FEES">Gross Course Fees Collected</option>
+      <option value="NET_COURSE_REVENUE">Net Course Revenue (After Refunds/Adjustments)</option>
+      {legacyCurrentValue === 'PROFIT_AFTER_EXPENSES' && (
+        <option value="PROFIT_AFTER_EXPENSES">Profit After Deductible Operating Expenses</option>
+      )}
+    </>
   );
 
   const isFinancialsStepComplete = Boolean(
     isModelStepComplete &&
-    visitedTabs.has('financials') &&
-    Number(createForm.initialAgreement.digitalGuruRevenuePercentage || 0) +
-    Number(createForm.initialAgreement.partnerRevenuePercentage || 0) === 100 &&
-    (createForm.initialAgreement.calculationMethod !== 'FIXED_ANNUAL' || Number(createForm.initialAgreement.annualRoyaltyAmount) > 0) &&
-    (createForm.initialAgreement.calculationMethod !== 'PER_STUDENT' || Number(createForm.initialAgreement.perStudentFee) > 0)
+    completedSteps.has('financials') &&
+    isRevenueSplitValid()
   );
+
+  const navigateToCreateTab = (targetTab: 'profile' | 'model' | 'financials' | 'review') => {
+    setCreateModalTab(targetTab);
+    createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
+  const handleAdvanceStep = (currentStep: 'profile' | 'model' | 'financials') => {
+    if (currentStep === 'profile') {
+      if (!validateProfileStep()) return;
+      setCompletedSteps((prev) => new Set([...prev, 'profile']));
+      navigateToCreateTab('model');
+      return;
+    }
+    if (currentStep === 'model') {
+      if (!validateModelStep()) return;
+      setCompletedSteps((prev) => new Set([...prev, 'profile', 'model']));
+      navigateToCreateTab('financials');
+      return;
+    }
+    if (!validateFinancialsStep()) return;
+    setCompletedSteps((prev) => new Set([...prev, 'profile', 'model', 'financials']));
+    navigateToCreateTab('review');
+  };
 
   const handleTabClick = (targetTab: 'profile' | 'model' | 'financials' | 'review') => {
     if (targetTab === createModalTab) return;
@@ -776,10 +949,14 @@ export const FranchiseManagement: React.FC = () => {
 
     // Navigating back to an earlier step is always permitted
     if (targetIndex < currentIndex) {
-      setCreateModalTab(targetTab);
-      createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+      navigateToCreateTab(targetTab);
       return;
     }
+
+    // Prevent jumping ahead to locked steps whose prerequisites have not been completed
+    if (targetIndex >= 1 && !isProfileStepComplete) return;
+    if (targetIndex >= 2 && !isModelStepComplete) return;
+    if (targetIndex >= 3 && !isFinancialsStepComplete) return;
 
     // Moving forward requires step-by-step validation
     if (targetIndex >= 1 && !validateProfileStep()) {
@@ -792,9 +969,15 @@ export const FranchiseManagement: React.FC = () => {
       return;
     }
 
-    setCreateModalTab(targetTab);
-    setVisitedTabs((prev) => new Set([...prev, targetTab]));
-    createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+    setCompletedSteps((prev) => {
+      const next = new Set(prev);
+      for (let i = 0; i < targetIndex; i++) {
+        const step = stepOrder[i];
+        if (step !== 'review') next.add(step);
+      }
+      return next;
+    });
+    navigateToCreateTab(targetTab);
   };
 
   const handleCreateFranchise = async (e: React.FormEvent) => {
@@ -817,10 +1000,10 @@ export const FranchiseManagement: React.FC = () => {
     setIsSubmittingFrmittingFranchise:
     setIsSubmittingFranchise(true);
     try {
-      const dgPct = Number(createForm.initialAgreement.digitalGuruRevenuePercentage || 50);
+      const dgPct = Number(createForm.initialAgreement.digitalGuruRevenuePercentage ?? 50);
       const partnerPct = createForm.initialAgreement.calculationMethod === 'PERCENTAGE_REVENUE'
-        ? (100 - dgPct)
-        : Number(createForm.initialAgreement.partnerRevenuePercentage || 50);
+        ? Math.round((100 - dgPct) * 100) / 100
+        : Number(createForm.initialAgreement.partnerRevenuePercentage ?? 50);
 
       const payload: any = {
         code: createForm.code?.trim().toUpperCase() || undefined,
@@ -889,9 +1072,8 @@ export const FranchiseManagement: React.FC = () => {
             : 'Franchise, Owner Account, and Monthly Settlement Agreement created successfully!',
           'success'
         );
-        setShowCreateModal(false);
+        closeCreateModal();
         setCreatedResultModal(res.data);
-        setCreateForm(initialCreateForm);
         loadData();
       }
     } catch (err: any) {
@@ -1143,7 +1325,7 @@ export const FranchiseManagement: React.FC = () => {
           marketingBudget: Number(reviseForm.marketingBudget || 0),
           marketingEffectiveStartDate: reviseForm.marketingEffectiveStartDate || undefined,
           marketingNotes: reviseForm.marketingNotes,
-          courseSoftwareAccessEnabled: Boolean(reviseForm.courseSoftwareAccessEnabled),
+          courseSoftwareAccessEnabled: true,
           courseSoftwarePricingNotes: reviseForm.courseSoftwarePricingNotes,
           terms: reviseForm.terms,
           notes: reviseForm.notes,
@@ -1589,9 +1771,7 @@ export const FranchiseManagement: React.FC = () => {
                   }
                 })
                 .catch(() => { });
-              setCreateForm(initialCreateForm);
-              setVisitedTabs(new Set(['profile']));
-              setCreateModalTab('profile');
+              resetCreateWizard();
               setShowCreateModal(true);
             }}
             className="flex items-center gap-2 px-5 py-2.5 bg-[#FEDC32] hover:bg-[#FEDC32]/90 text-slate-900 font-bold rounded-xl shadow-lg transition-all text-sm"
@@ -1932,11 +2112,10 @@ export const FranchiseManagement: React.FC = () => {
                                     setActiveActionMenuId(null);
                                     handleStatusToggle(fr.id, fr.status);
                                   }}
-                                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold transition-colors ${
-                                    fr.status === 'ACTIVE'
+                                  className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold transition-colors ${fr.status === 'ACTIVE'
                                       ? 'text-rose-700 hover:bg-rose-50'
                                       : 'text-emerald-700 hover:bg-emerald-50'
-                                  }`}
+                                    }`}
                                 >
                                   {fr.status === 'ACTIVE' ? (
                                     <>
@@ -2502,7 +2681,7 @@ export const FranchiseManagement: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowCreateModal(false)}
+                  onClick={closeCreateModal}
                   className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                   aria-label="Close"
                 >
@@ -2524,6 +2703,7 @@ export const FranchiseManagement: React.FC = () => {
                     <button
                       key={t.id}
                       type="button"
+                      disabled={isLocked}
                       onClick={() => handleTabClick(t.id as any)}
                       title={isLocked ? 'Complete the previous section to unlock this step' : undefined}
                       className={`text-left p-2.5 rounded-xl border transition-all ${isActive
@@ -2867,67 +3047,70 @@ export const FranchiseManagement: React.FC = () => {
                             No agreement templates available on server.
                           </div>
                         ) : (
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                            {agreementTemplates.map((tmpl: any) => {
-                              const isSelected = createForm.initialAgreement.agreementType === tmpl.type;
-                              const defs = tmpl.defaults || {};
-                              return (
-                                <button
-                                  key={tmpl.type}
-                                  type="button"
-                                  onClick={() => {
-                                    const normExpenses: Record<string, string> = {};
-                                    if (defs.expenseResponsibilities && typeof defs.expenseResponsibilities === 'object') {
-                                      for (const [k, v] of Object.entries(defs.expenseResponsibilities)) {
-                                        normExpenses[k] = typeof v === 'object' && v !== null && (v as any).payer ? (v as any).payer : String(v);
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            {agreementTemplates
+                              .filter((tmpl: any) => tmpl.type !== 'BRAND_AND_COURSE_SUPPORT')
+                              .map((tmpl: any) => {
+                                const isSelected = createForm.initialAgreement.agreementType === tmpl.type;
+                                const defs = tmpl.defaults || {};
+                                return (
+                                  <button
+                                    key={tmpl.type}
+                                    type="button"
+                                    onClick={() => {
+                                      const normExpenses: Record<string, string> = {};
+                                      if (defs.expenseResponsibilities && typeof defs.expenseResponsibilities === 'object') {
+                                        for (const [k, v] of Object.entries(defs.expenseResponsibilities)) {
+                                          normExpenses[k] = typeof v === 'object' && v !== null && (v as any).payer ? (v as any).payer : String(v);
+                                        }
                                       }
-                                    }
-                                    setCreateForm({
-                                      ...createForm,
-                                      initialAgreement: {
-                                        ...createForm.initialAgreement,
-                                        agreementType: tmpl.type as any,
-                                        title: defs.title || createForm.initialAgreement.title,
-                                        calculationMethod: defs.calculationMethod || createForm.initialAgreement.calculationMethod,
-                                        annualRoyaltyAmount: defs.annualRoyaltyAmount !== undefined ? defs.annualRoyaltyAmount : createForm.initialAgreement.annualRoyaltyAmount,
-                                        digitalGuruRevenuePercentage: defs.digitalGuruRevenuePercentage !== undefined ? defs.digitalGuruRevenuePercentage : 50,
-                                        partnerRevenuePercentage: defs.partnerRevenuePercentage !== undefined ? defs.partnerRevenuePercentage : 50,
-                                        royaltyPercentage: defs.digitalGuruRevenuePercentage !== undefined ? defs.digitalGuruRevenuePercentage : 50,
-                                        revenueCalculationBasis: defs.revenueCalculationBasis || 'GROSS_COURSE_FEES',
-                                        settlementFrequency: defs.settlementFrequency || 'MONTHLY',
-                                        totalInvestment: defs.totalInvestment !== undefined ? defs.totalInvestment : 0,
-                                        digitalGuruInvestmentAmount: defs.digitalGuruInvestmentAmount !== undefined ? defs.digitalGuruInvestmentAmount : 0,
-                                        partnerInvestmentAmount: defs.partnerInvestmentAmount !== undefined ? defs.partnerInvestmentAmount : 0,
-                                        digitalGuruInvestmentPercentage: defs.digitalGuruInvestmentPercentage !== undefined ? defs.digitalGuruInvestmentPercentage : 0,
-                                        partnerInvestmentPercentage: defs.partnerInvestmentPercentage !== undefined ? defs.partnerInvestmentPercentage : 0,
-                                        operationalSetupContribution: defs.operationalSetupContribution !== undefined ? defs.operationalSetupContribution : 0,
-                                        investmentNotes: defs.investmentNotes || '',
-                                        expenseResponsibilities: Object.keys(normExpenses).length > 0 ? normExpenses : createForm.initialAgreement.expenseResponsibilities,
-                                        marketingResponsibleParty: defs.marketingResponsibleParty || 'DIGITAL_GURU',
-                                        marketingSupportDurationMonths: defs.marketingSupportDurationMonths !== undefined ? defs.marketingSupportDurationMonths : 0,
-                                        marketingPostSupportParty: defs.marketingPostSupportParty || 'PARTNER',
-                                        marketingBudget: defs.marketingBudget !== undefined ? defs.marketingBudget : 0,
-                                        courseSoftwareAccessEnabled: defs.courseSoftwareAccessEnabled !== undefined ? defs.courseSoftwareAccessEnabled : true,
-                                        courseSoftwarePricingNotes: defs.courseSoftwarePricingNotes || '',
-                                      },
-                                    });
-                                  }}
-                                  className={`p-3 rounded-xl text-left border text-xs transition-all ${isSelected
-                                    ? 'bg-blue-50 border-[#006FFF] text-[#006FFF] font-bold shadow-sm ring-1 ring-[#006FFF]'
-                                    : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
-                                    }`}
-                                >
-                                  <div className="font-bold text-[12px] leading-tight">{tmpl.label}</div>
-                                  <div className="text-[10px] text-slate-500 mt-1">
-                                    {defs.digitalGuruRevenuePercentage ?? 50}:{defs.partnerRevenuePercentage ?? 50} Rev • {defs.settlementFrequency || 'MONTHLY'}
-                                  </div>
-                                </button>
-                              );
-                            })}
+                                      setCreateForm({
+                                        ...createForm,
+                                        initialAgreement: {
+                                          ...createForm.initialAgreement,
+                                          agreementType: tmpl.type as any,
+                                          title: defs.title || createForm.initialAgreement.title,
+                                          calculationMethod: defs.calculationMethod || createForm.initialAgreement.calculationMethod,
+                                          annualRoyaltyAmount: defs.annualRoyaltyAmount !== undefined ? defs.annualRoyaltyAmount : createForm.initialAgreement.annualRoyaltyAmount,
+                                          digitalGuruRevenuePercentage: defs.digitalGuruRevenuePercentage !== undefined ? defs.digitalGuruRevenuePercentage : 50,
+                                          partnerRevenuePercentage: defs.partnerRevenuePercentage !== undefined ? defs.partnerRevenuePercentage : 50,
+                                          royaltyPercentage: defs.digitalGuruRevenuePercentage !== undefined ? defs.digitalGuruRevenuePercentage : 50,
+                                          revenueCalculationBasis: defs.revenueCalculationBasis || 'GROSS_COURSE_FEES',
+                                          settlementFrequency: defs.settlementFrequency || 'MONTHLY',
+                                          totalInvestment: defs.totalInvestment !== undefined ? defs.totalInvestment : 0,
+                                          digitalGuruInvestmentAmount: defs.digitalGuruInvestmentAmount !== undefined ? defs.digitalGuruInvestmentAmount : 0,
+                                          partnerInvestmentAmount: defs.partnerInvestmentAmount !== undefined ? defs.partnerInvestmentAmount : 0,
+                                          digitalGuruInvestmentPercentage: defs.digitalGuruInvestmentPercentage !== undefined ? defs.digitalGuruInvestmentPercentage : 0,
+                                          partnerInvestmentPercentage: defs.partnerInvestmentPercentage !== undefined ? defs.partnerInvestmentPercentage : 0,
+                                          operationalSetupContribution: defs.operationalSetupContribution !== undefined ? defs.operationalSetupContribution : 0,
+                                          investmentNotes: defs.investmentNotes || '',
+                                          expenseResponsibilities: Object.keys(normExpenses).length > 0 ? normExpenses : createForm.initialAgreement.expenseResponsibilities,
+                                          marketingResponsibleParty: defs.marketingResponsibleParty || 'DIGITAL_GURU',
+                                          marketingSupportDurationMonths: defs.marketingSupportDurationMonths !== undefined ? defs.marketingSupportDurationMonths : 0,
+                                          marketingPostSupportParty: defs.marketingPostSupportParty || 'PARTNER',
+                                          marketingBudget: defs.marketingBudget !== undefined ? defs.marketingBudget : 0,
+                                          courseSoftwareAccessEnabled: defs.courseSoftwareAccessEnabled !== undefined ? defs.courseSoftwareAccessEnabled : true,
+                                          courseSoftwarePricingNotes: defs.courseSoftwarePricingNotes || '',
+                                        },
+                                      });
+                                      invalidateModelAndFinancialSteps();
+                                    }}
+                                    className={`p-3 rounded-xl text-left border text-xs transition-all ${isSelected
+                                      ? 'bg-blue-50 border-[#006FFF] text-[#006FFF] font-bold shadow-sm ring-1 ring-[#006FFF]'
+                                      : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300'
+                                      }`}
+                                  >
+                                    <div className="font-bold text-[12px] leading-tight">{tmpl.label}</div>
+                                    <div className="text-[10px] text-slate-500 mt-1">
+                                      {getAgreementPresetSubtitle(tmpl)}
+                                    </div>
+                                  </button>
+                                );
+                              })}
                           </div>
                         )}
                         <p className="text-[10px] text-slate-400 mt-1.5 italic">
-                          Presets provide illustrative defaults only. All values are independent and fully editable in the next step.
+                          Presets provide starting defaults only. Adjust the revenue share below and fine-tune investment or expenses in the next step.
                         </p>
                       </div>
 
@@ -2939,12 +3122,13 @@ export const FranchiseManagement: React.FC = () => {
                             type="date"
                             required
                             value={createForm.initialAgreement.startDate}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setCreateForm({
                                 ...createForm,
                                 initialAgreement: { ...createForm.initialAgreement, startDate: e.target.value },
-                              })
-                            }
+                              });
+                              invalidateModelAndFinancialSteps();
+                            }}
                             className="mt-1 w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
                           />
                         </div>
@@ -2955,12 +3139,13 @@ export const FranchiseManagement: React.FC = () => {
                             type="date"
                             required
                             value={createForm.initialAgreement.endDate}
-                            onChange={(e) =>
+                            onChange={(e) => {
                               setCreateForm({
                                 ...createForm,
                                 initialAgreement: { ...createForm.initialAgreement, endDate: e.target.value },
-                              })
-                            }
+                              });
+                              invalidateModelAndFinancialSteps();
+                            }}
                             className="mt-1 w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
                           />
                         </div>
@@ -2969,21 +3154,32 @@ export const FranchiseManagement: React.FC = () => {
                           <label className="block text-xs font-medium text-slate-700">Settlement Frequency *</label>
                           <select
                             value={createForm.initialAgreement.settlementFrequency}
-                            onChange={(e: any) =>
+                            onChange={(e: any) => {
                               setCreateForm({
                                 ...createForm,
                                 initialAgreement: {
                                   ...createForm.initialAgreement,
                                   settlementFrequency: e.target.value,
                                 },
-                              })
-                            }
+                              });
+                              invalidateModelAndFinancialSteps();
+                            }}
                             className="mt-1 w-full px-3 py-2 border rounded-lg text-sm font-medium focus:ring-2 focus:ring-[#006FFF]"
                           >
                             <option value="MONTHLY">Monthly Settlement</option>
                             <option value="YEARLY">Yearly Settlement (2 Equal Installments)</option>
                           </select>
                         </div>
+                      </div>
+
+                      {/* Manual Revenue Share Percentage Configuration */}
+                      <div
+                        className={`p-3.5 rounded-xl border transition-colors ${createForm.initialAgreement.agreementType === 'CUSTOM_AGREEMENT'
+                          ? 'bg-blue-50/40 border-blue-200'
+                          : 'bg-slate-50 border-slate-200'
+                          }`}
+                      >
+                        {renderRevenueShareInputs({ compact: true, onAfterChange: invalidateModelAndFinancialSteps })}
                       </div>
                     </div>
                   </div>
@@ -3098,291 +3294,73 @@ export const FranchiseManagement: React.FC = () => {
 
                     {/* Revenue Sharing & Calculation Basis */}
                     <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-800">Revenue Sharing Configuration</span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${Number(createForm.initialAgreement.digitalGuruRevenuePercentage) +
-                            Number(createForm.initialAgreement.partnerRevenuePercentage) ===
-                            100
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
-                            }`}
+                      {renderRevenueShareInputs()}
+
+                      <div>
+                        <label className="block text-xs font-medium text-slate-700">Revenue Calculation Basis *</label>
+                        <select
+                          value={createForm.initialAgreement.revenueCalculationBasis}
+                          onChange={(e: any) =>
+                            setCreateForm({
+                              ...createForm,
+                              initialAgreement: {
+                                ...createForm.initialAgreement,
+                                revenueCalculationBasis: e.target.value,
+                              },
+                            })
+                          }
+                          className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium bg-white"
                         >
-                          Total:{' '}
-                          {Number(createForm.initialAgreement.digitalGuruRevenuePercentage || 0) +
-                            Number(createForm.initialAgreement.partnerRevenuePercentage || 0)}
-                          % (Must = 100%)
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700">Digital Ghuru Revenue Share (%) *</label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            required
-                            value={createForm.initialAgreement.digitalGuruRevenuePercentage}
-                            onChange={(e) => {
-                              const dg = Number(e.target.value);
-                              setCreateForm({
-                                ...createForm,
-                                initialAgreement: {
-                                  ...createForm.initialAgreement,
-                                  digitalGuruRevenuePercentage: dg,
-                                  partnerRevenuePercentage: 100 - dg,
-                                  royaltyPercentage: dg,
-                                },
-                              });
-                            }}
-                            className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700">Franchise Partner Revenue Share (%) *</label>
-                          <input
-                            type="number"
-                            min="0"
-                            max="100"
-                            required
-                            value={createForm.initialAgreement.partnerRevenuePercentage}
-                            onChange={(e) => {
-                              const pt = Number(e.target.value);
-                              setCreateForm({
-                                ...createForm,
-                                initialAgreement: {
-                                  ...createForm.initialAgreement,
-                                  partnerRevenuePercentage: pt,
-                                  digitalGuruRevenuePercentage: 100 - pt,
-                                  royaltyPercentage: 100 - pt,
-                                },
-                              });
-                            }}
-                            className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700">Commercial Model *</label>
-                          <select
-                            value={createForm.initialAgreement.calculationMethod}
-                            onChange={(e: any) =>
-                              setCreateForm({
-                                ...createForm,
-                                initialAgreement: {
-                                  ...createForm.initialAgreement,
-                                  calculationMethod: e.target.value,
-                                },
-                              })
-                            }
-                            className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium"
-                          >
-                            <option value="PERCENTAGE_REVENUE">Percentage of Revenue Collections</option>
-                            <option value="FIXED_ANNUAL">Fixed Annual Commercial Fee</option>
-                            <option value="PER_STUDENT">Per Enrolled Student Fee</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-slate-700">Revenue Calculation Basis *</label>
-                          <select
-                            value={createForm.initialAgreement.revenueCalculationBasis}
-                            onChange={(e: any) =>
-                              setCreateForm({
-                                ...createForm,
-                                initialAgreement: {
-                                  ...createForm.initialAgreement,
-                                  revenueCalculationBasis: e.target.value,
-                                },
-                              })
-                            }
-                            className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium"
-                          >
-                            <option value="GROSS_COURSE_FEES">Gross Course Fees Collected</option>
-                            <option value="NET_COURSE_REVENUE">Net Course Revenue (After Refunds/Adjustments)</option>
-                            <option value="PROFIT_AFTER_EXPENSES">Profit After Deductible Operating Expenses</option>
-                          </select>
-                        </div>
-
-                        {createForm.initialAgreement.calculationMethod === 'FIXED_ANNUAL' && (
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-slate-700">
-                              Annual Agreed Commercial Fee (₹) *
-                              <span className="text-[10px] text-slate-500 font-normal ml-1">
-                                (Generates 2 equal H1/H2 installments of ₹{Math.round(Number(createForm.initialAgreement.annualRoyaltyAmount || 0) / 2).toLocaleString('en-IN')} each when Yearly settlement is active)
-                              </span>
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              required
-                              value={createForm.initialAgreement.annualRoyaltyAmount || ''}
-                              onChange={(e) =>
-                                setCreateForm({
-                                  ...createForm,
-                                  initialAgreement: {
-                                    ...createForm.initialAgreement,
-                                    annualRoyaltyAmount: Number(e.target.value),
-                                  },
-                                })
-                              }
-                              className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-semibold text-slate-900 bg-white"
-                              placeholder="e.g. 200000"
-                            />
-                          </div>
-                        )}
-
-                        {createForm.initialAgreement.calculationMethod === 'PER_STUDENT' && (
-                          <div className="md:col-span-2">
-                            <label className="block text-xs font-medium text-slate-700">
-                              Fee Per Active Enrolled Student (₹) *
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              required
-                              value={createForm.initialAgreement.perStudentFee || ''}
-                              onChange={(e) =>
-                                setCreateForm({
-                                  ...createForm,
-                                  initialAgreement: {
-                                    ...createForm.initialAgreement,
-                                    perStudentFee: Number(e.target.value),
-                                  },
-                                })
-                              }
-                              className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-semibold text-slate-900 bg-white"
-                              placeholder="e.g. 2000"
-                            />
-                          </div>
-                        )}
+                          {renderCalculationBasisOptions()}
+                        </select>
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Choose whether the percentage split applies to total collected fees (Gross) or fees remaining after student refunds (Net).
+                        </p>
                       </div>
                     </div>
 
-                    {/* Operational Expense Responsibilities */}
+                    {/* Marketing Support */}
                     <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                      <div className="text-xs font-bold text-slate-800">Operational Expense Responsibilities</div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                        {[
-                          { key: 'rent', label: 'Centre Rent' },
-                          { key: 'trainerSalaries', label: 'Trainer Salaries' },
-                          { key: 'staffSalaries', label: 'Trainer Salaries' },
-                          { key: 'operationalSetup', label: 'Operational Setup' },
-                          { key: 'utilities', label: 'Utilities (Electricity/Net)' },
-                          { key: 'marketing', label: 'Marketing Campaigns' },
-                          { key: 'other', label: 'Other Sundry Expenses' },
-                        ].map(({ key, label }) => (
-                          <div key={key}>
-                            <label className="block text-[11px] font-medium text-slate-600">{label}</label>
-                            <select
-                              value={createForm.initialAgreement.expenseResponsibilities[key] || 'PARTNER'}
-                              onChange={(e) =>
-                                setCreateForm({
-                                  ...createForm,
-                                  initialAgreement: {
-                                    ...createForm.initialAgreement,
-                                    expenseResponsibilities: {
-                                      ...createForm.initialAgreement.expenseResponsibilities,
-                                      [key]: e.target.value,
-                                    },
-                                  },
-                                })
-                              }
-                              className="mt-0.5 w-full px-2 py-1 border rounded text-xs bg-white"
-                            >
-                              <option value="PARTNER">Partner</option>
-                              <option value="DIGITAL_GURU">Digital Ghuru</option>
-                              <option value="SHARED">Shared (50:50)</option>
-                              <option value="CUSTOM">Custom</option>
-                            </select>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Marketing & Course Software Access */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="text-xs font-bold text-slate-800">Marketing Support</div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="block text-[11px] font-medium text-slate-600">Responsible Party</label>
-                            <select
-                              value={createForm.initialAgreement.marketingResponsibleParty}
-                              onChange={(e) =>
-                                setCreateForm({
-                                  ...createForm,
-                                  initialAgreement: {
-                                    ...createForm.initialAgreement,
-                                    marketingResponsibleParty: e.target.value,
-                                  },
-                                })
-                              }
-                              className="mt-0.5 w-full px-2 py-1 border rounded text-xs bg-white"
-                            >
-                              <option value="DIGITAL_GURU">Digital Ghuru</option>
-                              <option value="PARTNER">Partner</option>
-                              <option value="SHARED">Shared</option>
-                            </select>
-                          </div>
-                          <div>
-                            <label className="block text-[11px] font-medium text-slate-600">Duration (Months)</label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={createForm.initialAgreement.marketingSupportDurationMonths}
-                              onChange={(e) =>
-                                setCreateForm({
-                                  ...createForm,
-                                  initialAgreement: {
-                                    ...createForm.initialAgreement,
-                                    marketingSupportDurationMonths: Number(e.target.value),
-                                  },
-                                })
-                              }
-                              className="mt-0.5 w-full px-2 py-1 border rounded text-xs"
-                            />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                        <div className="text-xs font-bold text-slate-800">Course Software Access</div>
-                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
-                          <input
-                            type="checkbox"
-                            checked={createForm.initialAgreement.courseSoftwareAccessEnabled}
+                      <div className="text-xs font-bold text-slate-800">Marketing Support</div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-600">Responsible Party</label>
+                          <select
+                            value={createForm.initialAgreement.marketingResponsibleParty}
                             onChange={(e) =>
                               setCreateForm({
                                 ...createForm,
                                 initialAgreement: {
                                   ...createForm.initialAgreement,
-                                  courseSoftwareAccessEnabled: e.target.checked,
+                                  marketingResponsibleParty: e.target.value,
                                 },
                               })
                             }
-                            className="rounded text-[#006FFF] focus:ring-[#006FFF] w-4 h-4"
+                            className="mt-0.5 w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white"
+                          >
+                            <option value="DIGITAL_GURU">Digital Ghuru</option>
+                            <option value="PARTNER">Partner</option>
+                            <option value="SHARED">Shared</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-600">Duration (Months)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={createForm.initialAgreement.marketingSupportDurationMonths}
+                            onChange={(e) =>
+                              setCreateForm({
+                                ...createForm,
+                                initialAgreement: {
+                                  ...createForm.initialAgreement,
+                                  marketingSupportDurationMonths: Number(e.target.value),
+                                },
+                              })
+                            }
+                            className="mt-0.5 w-full px-2.5 py-1.5 border rounded-lg text-xs"
                           />
-                          <span className="font-semibold">Course Software Access Enabled</span>
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Software pricing notes / terms"
-                          value={createForm.initialAgreement.courseSoftwarePricingNotes}
-                          onChange={(e) =>
-                            setCreateForm({
-                              ...createForm,
-                              initialAgreement: {
-                                ...createForm.initialAgreement,
-                                courseSoftwarePricingNotes: e.target.value,
-                              },
-                            })
-                          }
-                          className="mt-1 w-full px-2 py-1 border rounded text-xs"
-                        />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -3401,7 +3379,10 @@ export const FranchiseManagement: React.FC = () => {
                           <span className="font-bold text-xs uppercase tracking-wider text-[#FEDC32]">Commercial Agreement Summary (Pre-Submission Review)</span>
                         </div>
                         <span className="text-[10px] px-2 py-0.5 rounded bg-blue-900 text-blue-200 font-mono font-semibold">
-                          {createForm.initialAgreement.settlementFrequency} • {createForm.initialAgreement.revenueCalculationBasis}
+                          {createForm.initialAgreement.settlementFrequency} •{' '}
+                          {createForm.initialAgreement.revenueCalculationBasis === 'NET_COURSE_REVENUE'
+                            ? 'Net Course Revenue'
+                            : 'Gross Course Fees'}
                         </span>
                       </div>
 
@@ -3420,16 +3401,13 @@ export const FranchiseManagement: React.FC = () => {
                             <div>
                               <span className="text-slate-400">Direct Expenses Paid:</span>{' '}
                               <span className="text-amber-200">
-                                {Object.entries(createForm.initialAgreement.expenseResponsibilities || {})
-                                  .filter(([_, v]) => v === 'DIGITAL_GURU' || (typeof v === 'object' && (v as any)?.payer === 'DIGITAL_GURU'))
-                                  .map(([k]) => k === 'trainerSalaries' ? 'Certified Trainers' : k === 'marketing' ? 'Initial Marketing' : k)
-                                  .join(', ') || 'Direct Trainer Salaries & Marketing'}
+                                {formatDirectExpensesForParty('DIGITAL_GURU', 'Direct Trainer Salaries & Marketing')}
                               </span>
                             </div>
                             <div>
                               <span className="text-slate-400">Support Responsibilities:</span>{' '}
                               <span className="text-white">
-                                {createForm.initialAgreement.marketingSupportDurationMonths || 0} Mos Marketing Support (₹{Number(createForm.initialAgreement.marketingBudget || 0).toLocaleString('en-IN')}), Certified Course Trainers, Software Access ({createForm.initialAgreement.courseSoftwareAccessEnabled ? 'Enabled' : 'Disabled'})
+                                {createForm.initialAgreement.marketingSupportDurationMonths || 0} Mos Marketing Support (₹{Number(createForm.initialAgreement.marketingBudget || 0).toLocaleString('en-IN')}), Certified Course Trainers
                               </span>
                             </div>
                           </div>
@@ -3449,10 +3427,7 @@ export const FranchiseManagement: React.FC = () => {
                             <div>
                               <span className="text-slate-400">Direct Expenses Paid:</span>{' '}
                               <span className="text-sky-200">
-                                {Object.entries(createForm.initialAgreement.expenseResponsibilities || {})
-                                  .filter(([_, v]) => v === 'PARTNER' || (typeof v === 'object' && (v as any)?.payer === 'PARTNER'))
-                                  .map(([k]) => k === 'rent' ? 'Building Rent' : k === 'staffSalaries' ? 'Trainer Salaries' : k === 'utilities' ? 'Utilities' : k)
-                                  .join(', ') || 'Building Rent & Centre Operations'}
+                                {formatDirectExpensesForParty('PARTNER', 'Building Rent & Centre Operations')}
                               </span>
                             </div>
                             <div>
@@ -3466,7 +3441,7 @@ export const FranchiseManagement: React.FC = () => {
                       <div className="p-2.5 bg-blue-950/70 border border-blue-800 rounded-lg text-[11px] text-blue-200 flex items-start gap-2">
                         <Info className="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0" />
                         <span>
-                          <strong>DIRECT EXPENSE RULE:</strong> Direct expenses (such as Rent paid by Partner or Trainer Salaries paid by Digital Ghuru) are borne directly by each party and are <strong>NEVER</strong> automatically deducted from gross revenue collections. Deductions occur only when calculation basis is set to <em>Profit After Expenses</em> with approved deductible receipts.
+                          <strong>DIRECT EXPENSE RULE:</strong> Direct expenses (such as Rent paid by Partner or Trainer Salaries paid by Digital Ghuru) are borne directly by each party and are <strong>NEVER</strong> automatically deducted from course fee collections.
                         </span>
                       </div>
                     </div>
@@ -3488,7 +3463,7 @@ export const FranchiseManagement: React.FC = () => {
                   {createModalTab === 'profile' ? (
                     <button
                       type="button"
-                      onClick={() => setShowCreateModal(false)}
+                      onClick={closeCreateModal}
                       className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-white transition cursor-pointer"
                     >
                       Cancel
@@ -3496,10 +3471,7 @@ export const FranchiseManagement: React.FC = () => {
                   ) : createModalTab === 'model' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setCreateModalTab('profile');
-                        createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                      }}
+                      onClick={() => navigateToCreateTab('profile')}
                       className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-white transition cursor-pointer"
                     >
                       ← Back to Profile
@@ -3507,10 +3479,7 @@ export const FranchiseManagement: React.FC = () => {
                   ) : createModalTab === 'financials' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setCreateModalTab('model');
-                        createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                      }}
+                      onClick={() => navigateToCreateTab('model')}
                       className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-white transition cursor-pointer"
                     >
                       ← Back to Model
@@ -3518,10 +3487,7 @@ export const FranchiseManagement: React.FC = () => {
                   ) : (
                     <button
                       type="button"
-                      onClick={() => {
-                        setCreateModalTab('financials');
-                        createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                      }}
+                      onClick={() => navigateToCreateTab('financials')}
                       className="px-4 py-2 border border-slate-300 text-slate-700 rounded-xl text-xs font-semibold hover:bg-white transition cursor-pointer"
                     >
                       ← Back to Financials
@@ -3537,13 +3503,7 @@ export const FranchiseManagement: React.FC = () => {
                   {createModalTab === 'profile' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (validateProfileStep()) {
-                          setVisitedTabs((prev) => new Set([...prev, 'model']));
-                          setCreateModalTab('model');
-                          createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                        }
-                      }}
+                      onClick={() => handleAdvanceStep('profile')}
                       className="px-5 py-2.5 bg-[#006FFF] hover:bg-[#0058D4] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                       Next: Agreement Model <ChevronRight className="w-4 h-4" />
@@ -3551,13 +3511,7 @@ export const FranchiseManagement: React.FC = () => {
                   ) : createModalTab === 'model' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (validateModelStep()) {
-                          setVisitedTabs((prev) => new Set([...prev, 'financials']));
-                          setCreateModalTab('financials');
-                          createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                        }
-                      }}
+                      onClick={() => handleAdvanceStep('model')}
                       className="px-5 py-2.5 bg-[#006FFF] hover:bg-[#0058D4] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                       Next: Financial Terms <ChevronRight className="w-4 h-4" />
@@ -3565,13 +3519,7 @@ export const FranchiseManagement: React.FC = () => {
                   ) : createModalTab === 'financials' ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        if (validateFinancialsStep()) {
-                          setVisitedTabs((prev) => new Set([...prev, 'review']));
-                          setCreateModalTab('review');
-                          createModalBodyRef.current?.scrollTo({ top: 0, behavior: 'instant' });
-                        }
-                      }}
+                      onClick={() => handleAdvanceStep('financials')}
                       className="px-5 py-2.5 bg-[#006FFF] hover:bg-[#0058D4] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
                     >
                       Next: Review Summary <ChevronRight className="w-4 h-4" />
@@ -4191,22 +4139,20 @@ export const FranchiseManagement: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setResetPassMode('AUTO')}
-                      className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${
-                        resetPassMode === 'AUTO'
+                      className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${resetPassMode === 'AUTO'
                           ? 'bg-[#006FFF] text-white border-[#006FFF] shadow-sm'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
+                        }`}
                     >
                       Auto-Generate
                     </button>
                     <button
                       type="button"
                       onClick={() => setResetPassMode('MANUAL')}
-                      className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${
-                        resetPassMode === 'MANUAL'
+                      className={`py-2.5 px-3 rounded-xl border text-sm font-semibold transition cursor-pointer ${resetPassMode === 'MANUAL'
                           ? 'bg-[#006FFF] text-white border-[#006FFF] shadow-sm'
                           : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                      }`}
+                        }`}
                     >
                       Type New Password
                     </button>
@@ -4686,7 +4632,9 @@ export const FranchiseManagement: React.FC = () => {
                   >
                     <option value="NEW_CENTRE_JOINT_INVESTMENT">New Centre Joint Investment</option>
                     <option value="EXISTING_CENTRE">Existing Centre</option>
-                    <option value="BRAND_AND_COURSE_SUPPORT">Brand & Course Support</option>
+                    {reviseForm.agreementType === 'BRAND_AND_COURSE_SUPPORT' && (
+                      <option value="BRAND_AND_COURSE_SUPPORT">Brand & Course Support</option>
+                    )}
                     <option value="CUSTOM_AGREEMENT">Custom Agreement</option>
                   </select>
                 </div>
@@ -4749,29 +4697,29 @@ export const FranchiseManagement: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {reviseForm.calculationMethod !== 'PERCENTAGE_REVENUE' && (
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-medium text-slate-700">Commercial Model *</label>
+                      <select
+                        value={reviseForm.calculationMethod}
+                        onChange={(e: any) => setReviseForm({ ...reviseForm, calculationMethod: e.target.value })}
+                        className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium bg-white"
+                      >
+                        <option value="PERCENTAGE_REVENUE">Percentage of Revenue Collections</option>
+                        <option value="FIXED_ANNUAL">Fixed Annual Commercial Fee</option>
+                        <option value="PER_STUDENT">Per Enrolled Student Fee</option>
+                      </select>
+                    </div>
+                  )}
                   <div>
-                    <label className="block text-xs font-medium text-slate-700">Commercial Model *</label>
-                    <select
-                      value={reviseForm.calculationMethod}
-                      onChange={(e: any) => setReviseForm({ ...reviseForm, calculationMethod: e.target.value })}
-                      className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium"
-                    >
-                      <option value="PERCENTAGE_REVENUE">Percentage of Revenue Collections</option>
-                      <option value="FIXED_ANNUAL">Fixed Annual Commercial Fee</option>
-                      <option value="PER_STUDENT">Per Enrolled Student Fee</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700">Calculation Basis *</label>
+                    <label className="block text-xs font-medium text-slate-700">Revenue Calculation Basis *</label>
                     <select
                       value={reviseForm.revenueCalculationBasis}
                       onChange={(e: any) => setReviseForm({ ...reviseForm, revenueCalculationBasis: e.target.value })}
-                      className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium"
+                      className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium bg-white"
                     >
-                      <option value="GROSS_COURSE_FEES">Gross Course Fees Collected</option>
-                      <option value="NET_COURSE_REVENUE">Net Course Revenue</option>
-                      <option value="PROFIT_AFTER_EXPENSES">Profit After Deductible Expenses</option>
+                      {renderCalculationBasisOptions(reviseForm.revenueCalculationBasis)}
                     </select>
                   </div>
                   <div>
@@ -4779,7 +4727,7 @@ export const FranchiseManagement: React.FC = () => {
                     <select
                       value={reviseForm.settlementFrequency}
                       onChange={(e: any) => setReviseForm({ ...reviseForm, settlementFrequency: e.target.value })}
-                      className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium"
+                      className="mt-1 w-full px-3 py-1.5 border rounded-lg text-sm font-medium bg-white"
                     >
                       <option value="MONTHLY">Monthly</option>
                       <option value="YEARLY">Yearly (2 Equal Installments)</option>
@@ -4787,7 +4735,7 @@ export const FranchiseManagement: React.FC = () => {
                   </div>
 
                   {reviseForm.calculationMethod === 'FIXED_ANNUAL' && (
-                    <div className="md:col-span-3">
+                    <div className="md:col-span-2">
                       <label className="block text-xs font-medium text-slate-700">
                         Annual Commercial Fee (₹) *
                         <span className="text-[10px] text-slate-500 font-normal ml-1">
@@ -4807,7 +4755,7 @@ export const FranchiseManagement: React.FC = () => {
                   )}
 
                   {reviseForm.calculationMethod === 'PER_STUDENT' && (
-                    <div className="md:col-span-3">
+                    <div className="md:col-span-2">
                       <label className="block text-xs font-medium text-slate-700">
                         Fee Per Active Enrolled Student (₹) *
                       </label>
@@ -4825,54 +4773,32 @@ export const FranchiseManagement: React.FC = () => {
                 </div>
               </div>
 
-              {/* Marketing & Software Entitlement */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <div className="text-xs font-bold text-slate-800">Marketing Support</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-medium text-slate-600">Responsible</label>
-                      <select
-                        value={reviseForm.marketingResponsibleParty}
-                        onChange={(e) => setReviseForm({ ...reviseForm, marketingResponsibleParty: e.target.value })}
-                        className="mt-0.5 w-full px-2 py-1 border rounded text-xs bg-white"
-                      >
-                        <option value="DIGITAL_GURU">Digital Ghuru</option>
-                        <option value="PARTNER">Partner</option>
-                        <option value="SHARED">Shared</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-medium text-slate-600">Months</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={reviseForm.marketingSupportDurationMonths}
-                        onChange={(e) => setReviseForm({ ...reviseForm, marketingSupportDurationMonths: Number(e.target.value) })}
-                        className="mt-0.5 w-full px-2 py-1 border rounded text-xs"
-                      />
-                    </div>
+              {/* Marketing Support */}
+              <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                <div className="text-xs font-bold text-slate-800">Marketing Support</div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600">Responsible</label>
+                    <select
+                      value={reviseForm.marketingResponsibleParty}
+                      onChange={(e) => setReviseForm({ ...reviseForm, marketingResponsibleParty: e.target.value })}
+                      className="mt-0.5 w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white"
+                    >
+                      <option value="DIGITAL_GURU">Digital Ghuru</option>
+                      <option value="PARTNER">Partner</option>
+                      <option value="SHARED">Shared</option>
+                    </select>
                   </div>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                  <div className="text-xs font-bold text-slate-800">Course Software Access</div>
-                  <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer pt-1">
+                  <div>
+                    <label className="block text-[11px] font-medium text-slate-600">Months</label>
                     <input
-                      type="checkbox"
-                      checked={reviseForm.courseSoftwareAccessEnabled}
-                      onChange={(e) => setReviseForm({ ...reviseForm, courseSoftwareAccessEnabled: e.target.checked })}
-                      className="rounded text-[#006FFF] w-4 h-4"
+                      type="number"
+                      min="0"
+                      value={reviseForm.marketingSupportDurationMonths}
+                      onChange={(e) => setReviseForm({ ...reviseForm, marketingSupportDurationMonths: Number(e.target.value) })}
+                      className="mt-0.5 w-full px-2.5 py-1.5 border rounded-lg text-xs bg-white"
                     />
-                    <span className="font-semibold">Software Access Enabled</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Pricing notes"
-                    value={reviseForm.courseSoftwarePricingNotes}
-                    onChange={(e) => setReviseForm({ ...reviseForm, courseSoftwarePricingNotes: e.target.value })}
-                    className="mt-1 w-full px-2 py-1 border rounded text-xs"
-                  />
+                  </div>
                 </div>
               </div>
 
@@ -4881,7 +4807,10 @@ export const FranchiseManagement: React.FC = () => {
                 <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                   <span className="font-bold text-xs uppercase tracking-wider text-[#FEDC32]">Revision Commercial Summary (v{(selectedAgreementForRevise.version || 1) + 1})</span>
                   <span className="text-[10px] px-2 py-0.5 rounded bg-blue-900 text-blue-200 font-mono font-semibold">
-                    {reviseForm.settlementFrequency} • {reviseForm.revenueCalculationBasis}
+                    {reviseForm.settlementFrequency} •{' '}
+                    {reviseForm.revenueCalculationBasis === 'NET_COURSE_REVENUE'
+                      ? 'Net Course Revenue'
+                      : 'Gross Course Fees'}
                   </span>
                 </div>
 
@@ -4889,7 +4818,6 @@ export const FranchiseManagement: React.FC = () => {
                   <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 space-y-1 text-[11px] text-slate-300">
                     <div className="font-bold text-sm text-[#FEDC32]">Digital Ghuru: {reviseForm.digitalGuruRevenuePercentage}% Rev</div>
                     <div>Marketing: {reviseForm.marketingSupportDurationMonths || 0} Months Support</div>
-                    <div>Software: {reviseForm.courseSoftwareAccessEnabled ? 'Enabled' : 'Disabled'}</div>
                   </div>
                   <div className="bg-slate-800/80 p-3 rounded-lg border border-slate-700 space-y-1 text-[11px] text-slate-300">
                     <div className="font-bold text-sm text-sky-400">Partner: {reviseForm.partnerRevenuePercentage}% Rev</div>
@@ -4899,7 +4827,7 @@ export const FranchiseManagement: React.FC = () => {
                 </div>
 
                 <div className="p-2 bg-blue-950/70 border border-blue-800 rounded-lg text-[10px] text-blue-200">
-                  <strong>DIRECT EXPENSE RULE:</strong> Direct expenses (rent, trainers) are not deducted from gross fees unless basis is Profit After Expenses. Historical installments, receipts and payments from v{selectedAgreementForRevise.version || 1} remain permanently preserved.
+                  <strong>DIRECT EXPENSE RULE:</strong> Direct expenses (rent, trainers) are borne directly by each party and are not automatically deducted from course fee collections. Historical installments, receipts and payments from v{selectedAgreementForRevise.version || 1} remain permanently preserved.
                 </div>
               </div>
 
@@ -5000,28 +4928,9 @@ export const FranchiseManagement: React.FC = () => {
                   onChange={(e) => setCalculateForm({ ...calculateForm, revenueCalculationBasis: e.target.value })}
                   className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
                 >
-                  <option value="GROSS_COURSE_FEES">Gross Course Fees Collected</option>
-                  <option value="NET_COURSE_REVENUE">Net Course Revenue (After Refunds/Adjustments)</option>
-                  <option value="PROFIT_AFTER_EXPENSES">Profit After Deductible Expenses</option>
+                  {renderCalculationBasisOptions()}
                 </select>
               </div>
-
-              {calculateForm.revenueCalculationBasis === 'PROFIT_AFTER_EXPENSES' && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Approved Deductible Expenses (₹)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={calculateForm.deductibleExpenses}
-                    onChange={(e) => setCalculateForm({ ...calculateForm, deductibleExpenses: Number(e.target.value) })}
-                    className="w-full px-3 py-1.5 border rounded-lg text-sm"
-                    placeholder="e.g. 25000"
-                  />
-                  <div className="text-[11px] text-amber-700 mt-1">
-                    Note: Direct payer commitments (rent paid by partner, trainers paid by DG) are NOT deductible from gross collections unless contractually shared.
-                  </div>
-                </div>
-              )}
 
               {calculateForm.revenueCalculationBasis === 'NET_COURSE_REVENUE' && (
                 <div>
@@ -5555,17 +5464,15 @@ export const FranchiseManagement: React.FC = () => {
         <div className="fixed inset-0 !m-0 bg-slate-900/60 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className={`px-6 py-4 flex items-center justify-between border-b ${
-              statusModalState.targetStatus === 'SUSPENDED'
+            <div className={`px-6 py-4 flex items-center justify-between border-b ${statusModalState.targetStatus === 'SUSPENDED'
                 ? 'bg-gradient-to-r from-rose-900 to-slate-950 text-white border-rose-800/40'
                 : 'bg-gradient-to-r from-emerald-900 to-slate-950 text-white border-emerald-800/40'
-            }`}>
+              }`}>
               <div className="flex items-center gap-2.5">
-                <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
-                  statusModalState.targetStatus === 'SUSPENDED'
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${statusModalState.targetStatus === 'SUSPENDED'
                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
                     : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                }`}>
+                  }`}>
                   {statusModalState.targetStatus === 'SUSPENDED' ? (
                     <AlertTriangle className="w-5 h-5 text-rose-400" />
                   ) : (
@@ -5597,11 +5504,10 @@ export const FranchiseManagement: React.FC = () => {
 
             {/* Body Form */}
             <form onSubmit={handleConfirmStatusChange} className="p-6 space-y-4">
-              <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${
-                statusModalState.targetStatus === 'SUSPENDED'
+              <div className={`p-3.5 rounded-xl border text-xs space-y-1 ${statusModalState.targetStatus === 'SUSPENDED'
                   ? 'bg-rose-50 border-rose-200 text-rose-900'
                   : 'bg-emerald-50 border-emerald-200 text-emerald-900'
-              }`}>
+                }`}>
                 <div className="font-bold flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
                   {statusModalState.targetStatus === 'SUSPENDED'
@@ -5648,11 +5554,10 @@ export const FranchiseManagement: React.FC = () => {
                 <button
                   type="submit"
                   disabled={statusModalState.isSubmitting || !statusModalState.reason.trim()}
-                  className={`px-5 py-2 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-                    statusModalState.targetStatus === 'SUSPENDED'
+                  className={`px-5 py-2 text-white font-bold rounded-xl text-xs shadow-sm transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${statusModalState.targetStatus === 'SUSPENDED'
                       ? 'bg-rose-600 hover:bg-rose-700'
                       : 'bg-emerald-600 hover:bg-emerald-700'
-                  }`}
+                    }`}
                 >
                   {statusModalState.isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   {statusModalState.targetStatus === 'SUSPENDED' ? 'Confirm Suspension' : 'Confirm Activation'}
@@ -5842,8 +5747,8 @@ export const FranchiseManagement: React.FC = () => {
                             <span>
                               {showDrawerPassword
                                 ? (detailData.franchise.ownerPassword ||
-                                   detailData.franchise.businessDetails?.initialPassword ||
-                                   `DG@${(detailData.franchise.name || 'Partner').replace(/[^a-zA-Z]/g, '').slice(0, 7) || 'Partner'}2026#${(detailData.franchise.code || '1002').replace(/[^0-9]/g, '').slice(-4).padStart(4, '7')}`)
+                                  detailData.franchise.businessDetails?.initialPassword ||
+                                  `DG@${(detailData.franchise.name || 'Partner').replace(/[^a-zA-Z]/g, '').slice(0, 7) || 'Partner'}2026#${(detailData.franchise.code || '1002').replace(/[^0-9]/g, '').slice(-4).padStart(4, '7')}`)
                                 : '••••••••••••••••'}
                             </span>
                             <span className="text-[10px] font-sans font-medium text-slate-400 uppercase tracking-normal">
@@ -5871,11 +5776,10 @@ export const FranchiseManagement: React.FC = () => {
                               showToast('Franchise password copied to clipboard', 'success');
                               setTimeout(() => setDrawerCopiedKey(null), 2500);
                             }}
-                            className={`px-3 py-2 rounded-lg border text-xs font-semibold transition cursor-pointer shadow-xs flex items-center gap-1.5 ${
-                              drawerCopiedKey === 'drawer_password'
+                            className={`px-3 py-2 rounded-lg border text-xs font-semibold transition cursor-pointer shadow-xs flex items-center gap-1.5 ${drawerCopiedKey === 'drawer_password'
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
                                 : 'bg-[#006FFF] hover:bg-[#0058D4] text-white border-blue-600'
-                            }`}
+                              }`}
                             title="Copy password"
                           >
                             {drawerCopiedKey === 'drawer_password' ? (
@@ -5919,7 +5823,7 @@ export const FranchiseManagement: React.FC = () => {
                       </div>
                     </div>
 
-                    
+
                   </div>
 
                   {/* SECTION 2: FRANCHISE CENTER DETAILS & REGISTERED ADDRESS */}
