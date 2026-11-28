@@ -274,7 +274,8 @@ export const Login: React.FC = () => {
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder="Email or phone number"
-                        className="w-full bg-transparent text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none"
+                        className="w-full bg-transparent text-xs sm:text-sm text-slate-900 placeholder-slate-400 border-none outline-none focus:outline-none focus:ring-0 focus:shadow-none shadow-none"
+                        style={{ outline: 'none', boxShadow: 'none' }}
                       />
                     </div>
                   </div>
@@ -290,7 +291,8 @@ export const Login: React.FC = () => {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Password"
-                        className="w-full bg-transparent text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none pr-7"
+                        className="w-full bg-transparent text-xs sm:text-sm text-slate-900 placeholder-slate-400 border-none outline-none focus:outline-none focus:ring-0 focus:shadow-none shadow-none pr-2"
+                        style={{ outline: 'none', boxShadow: 'none' }}
                       />
                       <button
                         type="button"
