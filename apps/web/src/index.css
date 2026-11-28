@@ -105,10 +105,19 @@
     letter-spacing: -0.011em;
   }
 
-  /* Accessible, High-Contrast Professional Keyboard Focus Rings */
-  :focus-visible {
+  /* Accessible, High-Contrast Professional Keyboard Focus Rings (excluding inputs, textareas, and selects which manage their own focus outlines & borders) */
+  :focus-visible:not(input):not(textarea):not(select) {
     outline: none !important;
     box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgba(0, 111, 255, 0.45) !important;
+  }
+
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  select:focus,
+  select:focus-visible {
+    outline: none;
   }
 
   table {

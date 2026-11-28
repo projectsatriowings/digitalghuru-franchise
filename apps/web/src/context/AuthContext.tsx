@@ -155,6 +155,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('tuition_active_institute');
       localStorage.removeItem('tuition_active_institute_id');
       invalidateApiCache();
+      window.history.replaceState({}, '', '/');
     }, []);
 
     useEffect(() => {
@@ -223,6 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       institute?: { id: string; name: string; code: string; city?: string | null } | null,
       newRefreshToken?: string
     ) => {
+      window.history.replaceState({}, '', '/');
       setToken(newToken);
       setUser(newUser);
       localStorage.setItem('tuition_token', newToken);
