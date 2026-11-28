@@ -170,12 +170,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <CreditCard className="w-5 h-5 shrink-0" /> Course Fees
             </button>
             <button
-              onClick={() => handleSelect('recorded_sessions')}
-              className={navItemClass('recorded_sessions')}
-            >
-              <Video className="w-5 h-5 shrink-0 text-rose-400" /> Recorded Sessions
-            </button>
-            <button
               onClick={() => handleSelect('messaging')}
               className={navItemClass('messaging')}
             >

@@ -65,7 +65,7 @@ const isTabAllowedForRole = (tab: string, role?: string): boolean => {
     case 'SUPER_ADMIN':
       return ['super_admin_dashboard', 'franchise_management', 'course_management', 'monthly_settlements', 'staff', 'students', 'academics', 'exams', 'fees', 'recorded_sessions'].includes(tab);
     case 'FRANCHISE_OWNER':
-      return ['franchise_owner_dashboard', 'franchise_courses', 'franchise_branches', 'franchise_royalties', 'franchise_agreements', 'monthly_settlements', 'academic_dashboard', 'students', 'staff', 'staff_attendance', 'academics', 'exams', 'question_generator', 'fees', 'messaging', 'progress_reviews', 'recorded_sessions'].includes(tab) || tab.startsWith('franchise_');
+      return ['franchise_owner_dashboard', 'franchise_courses', 'franchise_branches', 'franchise_royalties', 'franchise_agreements', 'monthly_settlements', 'academic_dashboard', 'students', 'staff', 'staff_attendance', 'academics', 'exams', 'question_generator', 'fees', 'messaging', 'progress_reviews'].includes(tab) || tab.startsWith('franchise_');
     case 'BRANCH_ADMIN':
     case 'ACADEMIC_ADMIN':
       return ['academic_dashboard', 'franchise_courses', 'staff', 'staff_attendance', 'students', 'academics', 'exams', 'question_generator', 'progress_reviews', 'messaging', 'fees', 'recorded_sessions'].includes(tab);
@@ -292,7 +292,7 @@ const AppContent: React.FC = () => {
 
                 {currentTab === 'progress_reviews' && <ProgressReviewsManagement />}
 
-                {currentTab === 'recorded_sessions' && (user.role === 'FRANCHISE_OWNER' || user.role === 'STUDENT' || user.role === 'SUPER_ADMIN' || user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'STAFF') && (
+                {currentTab === 'recorded_sessions' && (user.role === 'STUDENT' || user.role === 'SUPER_ADMIN' || user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'STAFF') && (
                   <RecordedSessions onNavigateTab={(tab) => setCurrentTab(tab)} />
                 )}
 
