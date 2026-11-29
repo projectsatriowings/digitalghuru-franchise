@@ -35,7 +35,7 @@ export const AcademicAdminDashboard: React.FC<AcademicAdminDashboardProps> = ({ 
   }, [activeInstitute?.id]);
 
   const metrics = data?.metrics;
-  const isAdminRole = user?.role === 'ACADEMIC_ADMIN' || user?.role === 'BRANCH_ADMIN' || user?.role === 'FRANCHISE_OWNER';
+  const isAdminRole = user?.role === 'ACADEMIC_ADMIN' || user?.role === 'FRANCHISE_OWNER';
 
   return (
     <div className="space-y-8">

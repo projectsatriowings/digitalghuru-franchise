@@ -176,7 +176,7 @@ export const ParentPortal: React.FC<ParentPortalProps> = ({ initialTab = 'dashbo
         <button
           onClick={() => {
             const dest =
-              user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN'
+              user.role === 'ACADEMIC_ADMIN'
                 ? 'academic_dashboard'
                 : user.role === 'FRANCHISE_OWNER'
                 ? 'franchise_owner_dashboard'

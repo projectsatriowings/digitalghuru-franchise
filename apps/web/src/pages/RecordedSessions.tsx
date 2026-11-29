@@ -120,12 +120,7 @@ export const RecordedSessions: React.FC<RecordedSessionsProps> = ({
   const isStudent = user?.role === 'STUDENT';
   const isParent = user?.role === 'PARENT' || Boolean(parentStudentContext);
   const isStaff = user?.role === 'STAFF';
-  const isOwner =
-    user?.role === 'FRANCHISE_OWNER' ||
-    user?.role === 'SUPER_ADMIN' ||
-    user?.role === 'ACADEMIC_ADMIN' ||
-    user?.role === 'BRANCH_ADMIN';
-  const canUpload = isStaff || isOwner;
+  const canUpload = isStaff;
 
   // Load available courses and batches for upload form
   const loadFormMetadata = async () => {
@@ -564,18 +559,14 @@ export const RecordedSessions: React.FC<RecordedSessionsProps> = ({
                   ? 'My Recorded Sessions & Video Lectures'
                   : isParent
                   ? `${parentStudentContext?.firstName || 'Student'}'s Recorded Sessions`
-                  : isStaff
-                  ? 'Trainer Recorded Sessions'
-                  : 'Franchise Recorded Sessions & Video Library'}
+                  : 'Trainer Recorded Sessions'}
               </h1>
               <p className="text-xs text-[#64748B] mt-0.5">
                 {isStudent
                   ? 'Stream classroom recordings, online lecture videos, and topic demonstrations.'
                   : isParent
                   ? 'Review recorded class lectures and video lessons assigned to your child.'
-                  : isStaff
-                  ? 'Upload recorded class sessions directly from your system or attach external video links for your students.'
-                  : 'Manage and review recorded sessions and video lectures across your franchise campus.'}
+                  : 'Upload recorded class sessions directly from your system or attach external video links for your students.'}
               </p>
             </div>
           </div>

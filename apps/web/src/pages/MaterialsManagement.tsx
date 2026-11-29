@@ -43,7 +43,6 @@ export const MaterialsManagement: React.FC = () => {
   const isStaffOrAdmin =
     user?.role === 'SUPER_ADMIN' ||
     user?.role === 'FRANCHISE_OWNER' ||
-    user?.role === 'BRANCH_ADMIN' ||
     user?.role === 'ACADEMIC_ADMIN' ||
     user?.role === 'STAFF';
 

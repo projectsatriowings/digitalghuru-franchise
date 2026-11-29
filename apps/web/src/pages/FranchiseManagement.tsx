@@ -93,36 +93,7 @@ export const FranchiseManagement: React.FC = () => {
     }
   }, [createModalTab, showCreateModal]);
 
-  const [showAddBranchModal, setShowAddBranchModal] = useState(false);
-  const [selectedFranchiseForBranch, setSelectedFranchiseForBranch] = useState<Franchise | null>(null);
-  const [selectedFranchiseIdForBranch, setSelectedFranchiseIdForBranch] = useState<string>('');
-  const [branchModalMode, setBranchModalMode] = useState<'existing' | 'new'>('new');
-  const [unassignedBranches, setUnassignedBranches] = useState<any[]>([]);
-  const [selectedExistingBranchId, setSelectedExistingBranchId] = useState('');
-  const [isBranchLocatingPincode, setIsBranchLocatingPincode] = useState(false);
   const [expandedFranchiseId, setExpandedFranchiseId] = useState<string | null>(null);
-
-  const handleBranchPostalCodeLookup = async (val: string) => {
-    const clean = val.trim().replace(/\D/g, '');
-    setBranchForm((prev) => ({ ...prev, postalCode: val }));
-    if (clean.length === 6) {
-      setIsBranchLocatingPincode(true);
-      try {
-        const res = await lookupByPostalCode(clean);
-        if (res) {
-          setBranchForm((prev) => ({
-            ...prev,
-            city: res.city || prev.city,
-            state: res.state || prev.state,
-          }));
-        }
-      } catch (err) {
-        console.warn('Branch pincode lookup error:', err);
-      } finally {
-        setIsBranchLocatingPincode(false);
-      }
-    }
-  };
 
   // Three-dot action menu state
   const [activeActionMenuId, setActiveActionMenuId] = useState<string | null>(null);
@@ -250,7 +221,7 @@ export const FranchiseManagement: React.FC = () => {
     },
     gstin: '',
     pan: '',
-    branchOption: 'NONE' as 'NONE' | 'LINK_EXISTING' | 'CREATE_NEW',
+    branchOption: 'CREATE_NEW' as 'CREATE_NEW',
     linkedInstituteId: '',
     newBranch: {
       name: '',
@@ -349,31 +320,6 @@ export const FranchiseManagement: React.FC = () => {
     targetStatus: 'SUSPENDED',
     reason: 'Administrative update',
     isSubmitting: false,
-  });
-  const [editLinkInstituteId, setEditLinkInstituteId] = useState('');
-  const [isSubmittingBranchInEdit, setIsSubmittingBranchInEdit] = useState(false);
-  const [isLinkingBranchInEdit, setIsLinkingBranchInEdit] = useState(false);
-  const [isAddingBranch, setIsAddingBranch] = useState(false);
-  const [isAssigningExistingBranch, setIsAssigningExistingBranch] = useState(false);
-  const [editNewBranch, setEditNewBranch] = useState({
-    name: '',
-    code: '',
-    city: '',
-    state: '',
-    address: '',
-    phone: '',
-    email: '',
-  });
-
-  const [branchForm, setBranchForm] = useState({
-    name: '',
-    code: '',
-    phone: '',
-    email: '',
-    address: '',
-    city: '',
-    state: '',
-    postalCode: '',
   });
 
   const [paymentForm, setPaymentForm] = useState({
@@ -1022,7 +968,15 @@ export const FranchiseManagement: React.FC = () => {
           gstin: createForm.gstin.trim() || undefined,
           pan: createForm.pan.trim() || undefined,
         },
-        branchOption: 'NONE',
+        branchOption: 'CREATE_NEW',
+        newBranch: {
+          name: createForm.name.trim(),
+          city: createForm.city.trim() || undefined,
+          state: createForm.state.trim() || undefined,
+          address: createForm.address.trim() || undefined,
+          phone: createForm.phone.trim() || undefined,
+          email: createForm.email.trim() || undefined,
+        },
         initialAgreement: {
           agreementType: createForm.initialAgreement.agreementType,
           title: createForm.initialAgreement.title,
@@ -1104,27 +1058,8 @@ export const FranchiseManagement: React.FC = () => {
         ? Number(fr.revenueSharePercentage)
         : 50,
     });
-    setEditLinkInstituteId('');
-    setEditNewBranch({
-      name: '',
-      code: '',
-      city: fr.city || '',
-      state: fr.state || '',
-      address: fr.address || '',
-      phone: fr.phone || '',
-      email: '',
-    });
     setEditFranchiseTab('details');
     setShowEditFranchiseModal(true);
-
-    try {
-      const res = await apiFetch('/franchises/unassigned-branches');
-      if (res.success && Array.isArray(res.data?.branches)) {
-        setUnassignedBranches(res.data.branches);
-      }
-    } catch {
-      // non-blocking
-    }
   };
 
   const openRevenueShareModal = (fr: Franchise) => {
@@ -1183,112 +1118,6 @@ export const FranchiseManagement: React.FC = () => {
       }
     } catch (err: any) {
       showToast(err.message || 'Failed to update franchise', 'error');
-    }
-  };
-
-  const handleLinkBranchInEdit = async () => {
-    if (!selectedFranchiseForEdit || !editLinkInstituteId || isLinkingBranchInEdit) return;
-    setIsLinkingBranchInEdit(true);
-    try {
-      const res = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}/branches`, {
-        method: 'POST',
-        body: JSON.stringify({ instituteId: editLinkInstituteId }),
-      });
-      if (res.success) {
-        showToast('Institute successfully linked to franchise!', 'success');
-        setEditLinkInstituteId('');
-        const refreshed = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}`);
-        if (refreshed.success && refreshed.data?.franchise) {
-          setSelectedFranchiseForEdit(refreshed.data.franchise);
-        }
-        const unassigned = await apiFetch('/franchises/unassigned-branches');
-        if (unassigned.success && Array.isArray(unassigned.data?.branches)) {
-          setUnassignedBranches(unassigned.data.branches);
-        }
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to link branch', 'error');
-    } finally {
-      setIsLinkingBranchInEdit(false);
-    }
-  };
-
-  const handleCreateBranchInEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedFranchiseForEdit || !editNewBranch.name.trim() || isSubmittingBranchInEdit) return;
-    setIsSubmittingBranchInEdit(true);
-    try {
-      const res = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}/branches`, {
-        method: 'POST',
-        body: JSON.stringify({
-          createNew: true,
-          name: editNewBranch.name.trim(),
-          code: editNewBranch.code.trim() || undefined,
-          city: editNewBranch.city.trim() || undefined,
-          state: editNewBranch.state.trim() || undefined,
-          address: editNewBranch.address.trim() || undefined,
-          phone: editNewBranch.phone.trim() || undefined,
-          email: editNewBranch.email.trim() || undefined,
-        }),
-      });
-      if (res.success) {
-        showToast('New campus branch created and linked to franchise!', 'success');
-        setEditNewBranch({
-          name: '',
-          code: '',
-          city: selectedFranchiseForEdit.city || '',
-          state: selectedFranchiseForEdit.state || '',
-          address: selectedFranchiseForEdit.address || '',
-          phone: selectedFranchiseForEdit.phone || '',
-          email: '',
-        });
-        const refreshed = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}`);
-        if (refreshed.success && refreshed.data?.franchise) {
-          setSelectedFranchiseForEdit(refreshed.data.franchise);
-        }
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to create branch', 'error');
-    } finally {
-      setIsSubmittingBranchInEdit(false);
-    }
-  };
-
-  const handleDetachBranchInEdit = async (branchId: string, branchName: string) => {
-    if (!selectedFranchiseForEdit) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to detach "${branchName}" from this franchise? All records will remain completely preserved.`
-      )
-    ) {
-      return;
-    }
-    try {
-      const res = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}/branches/${branchId}`, {
-        method: 'DELETE',
-      });
-      if (res.success) {
-        showToast(`Campus "${branchName}" detached successfully`, 'success');
-        const refreshed = await apiFetch(`/franchises/${selectedFranchiseForEdit.id}`);
-        if (refreshed.success && refreshed.data?.franchise) {
-          setSelectedFranchiseForEdit(refreshed.data.franchise);
-        }
-        const unassigned = await apiFetch('/franchises/unassigned-branches');
-        if (unassigned.success && Array.isArray(unassigned.data?.branches)) {
-          setUnassignedBranches(unassigned.data.branches);
-        }
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to detach branch', 'error');
     }
   };
 
@@ -1456,163 +1285,6 @@ export const FranchiseManagement: React.FC = () => {
     setDrawerCopiedKey(null);
   };
 
-  const openAddBranchModal = async (fr?: Franchise | null) => {
-    // Enforce 1:1 rule: Each franchise admin can have only one branch
-    if (fr && fr.branches && fr.branches.length >= 1) {
-      showToast(`Franchise '${fr.name}' already has a campus branch (${fr.branches[0].name}). Each franchise can only have one branch.`, 'error');
-      return;
-    }
-    // Close current details drawer before opening Add Branch modal
-    handleCloseDetails();
-    if (fr) {
-      setSelectedFranchiseForBranch(fr);
-      setSelectedFranchiseIdForBranch(fr.id);
-    } else {
-      const availableFranchise = franchises.find((f) => !f.branches || f.branches.length === 0);
-      if (availableFranchise) {
-        setSelectedFranchiseForBranch(availableFranchise);
-        setSelectedFranchiseIdForBranch(availableFranchise.id);
-      } else if (franchises.length > 0) {
-        setSelectedFranchiseForBranch(franchises[0]);
-        setSelectedFranchiseIdForBranch(franchises[0].id);
-      }
-    }
-    setBranchModalMode('new');
-    setSelectedExistingBranchId('');
-    setBranchForm({
-      name: '',
-      code: '',
-      phone: '',
-      email: '',
-      address: '',
-      city: '',
-      state: '',
-      postalCode: '',
-    });
-    setShowAddBranchModal(true);
-    try {
-      const res = await apiFetch('/franchises/unassigned-branches');
-      if (res.success && Array.isArray(res.data?.branches)) {
-        setUnassignedBranches(res.data.branches);
-      }
-    } catch {
-      setUnassignedBranches([]);
-    }
-  };
-
-  const handleAssignExistingBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetFranchiseId = selectedFranchiseForBranch?.id || selectedFranchiseIdForBranch;
-    if (!targetFranchiseId || !selectedExistingBranchId || isAssigningExistingBranch) return;
-    setIsAssigningExistingBranch(true);
-    try {
-      const res = await apiFetch(`/franchises/${targetFranchiseId}/branches`, {
-        method: 'POST',
-        body: JSON.stringify({ instituteId: selectedExistingBranchId }),
-      });
-      if (res.success) {
-        showToast('Existing campus branch successfully assigned to franchise!', 'success');
-        setShowAddBranchModal(false);
-        setSelectedExistingBranchId('');
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to assign branch', 'error');
-    } finally {
-      setIsAssigningExistingBranch(false);
-    }
-  };
-
-  const handleDetachBranch = async (franchiseId: string, branchId: string, branchName: string) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to detach "${branchName}" from this franchise? All student, staff, fee, and attendance records will remain completely preserved.`
-      )
-    ) {
-      return;
-    }
-    try {
-      const res = await apiFetch(`/franchises/${franchiseId}/branches/${branchId}`, {
-        method: 'DELETE',
-      });
-      if (res.success) {
-        showToast(`Campus "${branchName}" detached successfully`, 'success');
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to detach branch', 'error');
-    }
-  };
-
-  const handleAddBranch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetFranchiseId = selectedFranchiseForBranch?.id || selectedFranchiseIdForBranch;
-    if (!targetFranchiseId) {
-      showToast('Please select a franchise to assign the branch to', 'error');
-      return;
-    }
-
-    if (!branchForm.name.trim()) {
-      showToast('Campus / Branch Name is required', 'error');
-      return;
-    }
-    if (branchForm.email.trim() && !isValidEmail(branchForm.email)) {
-      showToast('Please enter a valid email address for the branch', 'error');
-      return;
-    }
-    if (branchForm.phone.trim() && !isValidPhone(branchForm.phone)) {
-      showToast('Please enter a valid phone number for the branch', 'error');
-      return;
-    }
-
-    if (isAddingBranch) return;
-    setIsAddingBranch(true);
-    try {
-      const res = await apiFetch(`/franchises/${targetFranchiseId}/branches`, {
-        method: 'POST',
-        body: JSON.stringify({
-          createNew: true,
-          name: branchForm.name.trim(),
-          code: branchForm.code.trim() || undefined,
-          phone: branchForm.phone.trim() || undefined,
-          email: branchForm.email.trim() ? branchForm.email.trim().toLowerCase() : undefined,
-          address: branchForm.address.trim() || undefined,
-          city: branchForm.city.trim() || undefined,
-          state: branchForm.state.trim() || undefined,
-          postalCode: branchForm.postalCode.trim() || undefined,
-        }),
-      });
-
-      if (res.success) {
-        showToast(`Campus branch "${branchForm.name}" successfully added to franchise!`, 'success');
-        setShowAddBranchModal(false);
-        setBranchForm({
-          name: '',
-          code: '',
-          phone: '',
-          email: '',
-          address: '',
-          city: '',
-          state: '',
-          postalCode: '',
-        });
-        refreshBranches();
-        window.dispatchEvent(new CustomEvent('tuitionos:branches-updated'));
-        loadData();
-      } else {
-        showToast(res.error || 'Failed to add branch', 'error');
-      }
-    } catch (err: any) {
-      showToast(err.message || 'Failed to attach branch', 'error');
-    } finally {
-      setIsAddingBranch(false);
-    }
-  };
-
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedInstallmentForPayment) return;
@@ -1764,13 +1436,6 @@ export const FranchiseManagement: React.FC = () => {
           </button>
           <button
             onClick={() => {
-              apiFetch('/franchises/unassigned-branches')
-                .then((res) => {
-                  if (res.success && Array.isArray(res.data?.branches)) {
-                    setUnassignedBranches(res.data.branches);
-                  }
-                })
-                .catch(() => { });
               resetCreateWizard();
               setShowCreateModal(true);
             }}
@@ -2012,17 +1677,7 @@ export const FranchiseManagement: React.FC = () => {
                               </span>
                             </div>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openAddBranchModal(fr);
-                              }}
-                              className="px-2.5 py-1 text-xs font-semibold text-[#006FFF] bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg inline-flex items-center gap-1 shadow-xs transition-colors"
-                              title="Set up single campus branch for this franchise"
-                            >
-                              <Plus className="w-3 h-3" /> Link Branch
-                            </button>
+                            <span className="text-xs text-slate-400 italic">No branch</span>
                           )}
                         </td>
                         <td className="px-3 py-3.5 whitespace-nowrap">
@@ -2142,16 +1797,6 @@ export const FranchiseManagement: React.FC = () => {
                                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-2">
                                   <Building2 className="w-4 h-4 text-[#006FFF]" /> Assigned Campus Branch
                                 </h4>
-                                <div className="flex items-center gap-2">
-                                  {(!fr.branches || fr.branches.length === 0) && (
-                                    <button
-                                      onClick={() => openAddBranchModal(fr)}
-                                      className="px-3.5 py-1.5 bg-[#006FFF] hover:bg-[#0055CC] text-white text-xs font-bold rounded-lg shadow-sm"
-                                    >
-                                      + Attach Branch
-                                    </button>
-                                  )}
-                                </div>
                               </div>
 
                               {(!fr.branches || fr.branches.length === 0) ? (
@@ -2175,13 +1820,6 @@ export const FranchiseManagement: React.FC = () => {
                                       </div>
                                       <div className="pt-2 mt-2 border-t border-slate-200 flex items-center justify-between">
                                         <span className="text-[10px] text-slate-500">Status: {b.status || 'ACTIVE'}</span>
-                                        <button
-                                          onClick={() => handleDetachBranch(fr.id, b.id, b.name)}
-                                          className="text-xs font-semibold text-rose-600 hover:text-rose-800 hover:underline"
-                                          title="Remove branch from franchise (preserves all records)"
-                                        >
-                                          Remove Branch
-                                        </button>
                                       </div>
                                     </div>
                                   ))}
@@ -4300,294 +3938,6 @@ export const FranchiseManagement: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ============================================================= */}
-      {/* MODAL 7: ADD / ASSIGN CAMPUS BRANCH                           */}
-      {/* ============================================================= */}
-      {showAddBranchModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] flex items-start justify-center p-4 sm:p-6 overflow-y-auto min-h-screen">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl my-6 sm:my-8 border border-slate-200">
-            {/* Modal Header */}
-            <div className="flex justify-between items-start border-b pb-3 mb-4">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-[#006FFF]" /> Add Campus Branch
-                </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Establish an operational campus branch under a registered Franchise center
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddBranchModal(false)}
-                className="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Target Franchise Center Selection */}
-            <div className="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                Target Franchise Center *
-              </label>
-              {franchises.length === 0 ? (
-                <div className="text-xs text-amber-700">No franchises found. Please create a franchise first.</div>
-              ) : (
-                <select
-                  value={selectedFranchiseIdForBranch || selectedFranchiseForBranch?.id || ''}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setSelectedFranchiseIdForBranch(id);
-                    const found = franchises.find((f) => f.id === id);
-                    if (found) setSelectedFranchiseForBranch(found);
-                  }}
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-semibold text-slate-800 focus:ring-2 focus:ring-[#006FFF]"
-                >
-                  {franchises.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({f.code}) — {f.city}, {f.state}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-            {/* Optional Unassigned Mode Selector Tabs */}
-            {unassignedBranches.length > 0 && (
-              <div className="flex bg-slate-100 p-1 rounded-xl mb-4 text-xs font-semibold">
-                <button
-                  type="button"
-                  onClick={() => setBranchModalMode('new')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${branchModalMode === 'new'
-                    ? 'bg-white text-[#006FFF] shadow-sm font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  Create New Branch
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBranchModalMode('existing')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${branchModalMode === 'existing'
-                    ? 'bg-white text-[#006FFF] shadow-sm font-bold'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  Link Unassigned Institute ({unassignedBranches.length} Available)
-                </button>
-              </div>
-            )}
-
-            {branchModalMode === 'existing' && unassignedBranches.length > 0 ? (
-              <form onSubmit={handleAssignExistingBranch} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Select Available Campus Branch *
-                  </label>
-                  <select
-                    required
-                    value={selectedExistingBranchId}
-                    onChange={(e) => setSelectedExistingBranchId(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg text-sm bg-white"
-                  >
-                    <option value="">-- Choose an unassigned campus branch --</option>
-                    {unassignedBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name} ({b.code}) - {b.city || 'Tamil Nadu'}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Assigning this branch will grant the Franchisee Admin full operational access while preserving all historical students, staff, and tuition payments.
-                  </p>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-3 border-t">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBranchModal(false)}
-                    className="px-4 py-2 border text-slate-600 rounded-lg text-sm font-semibold"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!selectedExistingBranchId || isAssigningExistingBranch}
-                    className="px-6 py-2 bg-[#006FFF] hover:bg-[#0055CC] disabled:opacity-50 text-white font-bold rounded-lg text-sm shadow flex items-center gap-2 cursor-pointer"
-                  >
-                    {isAssigningExistingBranch && <Loader2 className="w-4 h-4 animate-spin" />}
-                    Assign Branch to Franchise
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={handleAddBranch} className="space-y-4">
-                {/* 1. Branch Identity */}
-                <div className="space-y-3">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 border-b pb-1">
-                    <Building2 className="w-3.5 h-3.5 text-[#006FFF]" /> 1. Campus Identity & Codes
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Campus / Branch Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Digital Ghuru Anna Nagar Campus"
-                        value={branchForm.name}
-                        onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Branch Code (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        placeholder="Auto if blank"
-                        value={branchForm.code}
-                        onChange={(e) => setBranchForm({ ...branchForm, code: e.target.value.toUpperCase() })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm uppercase focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                      <p className="text-[10px] text-slate-400 mt-0.5">e.g. DG-ANN-01</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2. Contact Details */}
-                <div className="space-y-3 pt-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 border-b pb-1">
-                    <Phone className="w-3.5 h-3.5 text-[#006FFF]" /> 2. Campus Contact Details
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Branch Phone / Contact Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        placeholder="e.g. 9876543210"
-                        value={branchForm.phone}
-                        onChange={(e) => setBranchForm({ ...branchForm, phone: sanitizePhoneInput(e.target.value) })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Official Campus Email *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        placeholder="e.g. annanagar@digitalguru.com"
-                        value={branchForm.email}
-                        onChange={(e) => setBranchForm({ ...branchForm, email: e.target.value.toLowerCase() })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Location & Address */}
-                <div className="space-y-3 pt-2">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5 border-b pb-1">
-                    <MapPin className="w-3.5 h-3.5 text-[#006FFF]" /> 3. Location & Address
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1 flex items-center justify-between">
-                        <span>PIN Code *</span>
-                        {isBranchLocatingPincode && (
-                          <span className="text-[10px] text-[#006FFF] flex items-center gap-1">
-                            <Loader2 className="w-3 h-3 animate-spin" /> Auto-filling...
-                          </span>
-                        )}
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        maxLength={6}
-                        placeholder="e.g. 600040"
-                        value={branchForm.postalCode}
-                        onChange={(e) => handleBranchPostalCodeLookup(e.target.value)}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">City *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Chennai"
-                        value={branchForm.city}
-                        onChange={(e) => setBranchForm({ ...branchForm, city: e.target.value })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">State *</label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. Tamil Nadu"
-                        value={branchForm.state}
-                        onChange={(e) => setBranchForm({ ...branchForm, state: e.target.value })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-
-                    <div className="sm:col-span-3">
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
-                        Campus Street Address *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        placeholder="e.g. #14, 2nd Avenue, Anna Nagar Roundabout"
-                        value={branchForm.address}
-                        onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })}
-                        className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-[#006FFF]"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Footer Buttons */}
-                <div className="flex justify-end gap-3 pt-4 border-t mt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBranchModal(false)}
-                    className="px-4 py-2 border border-slate-300 text-slate-700 hover:bg-slate-50 rounded-lg text-sm font-semibold transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isAddingBranch}
-                    className="px-6 py-2 bg-[#006FFF] hover:bg-[#0055CC] disabled:opacity-50 text-white font-bold rounded-lg text-sm shadow transition-colors inline-flex items-center gap-2 cursor-pointer"
-                  >
-                    {isAddingBranch ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
-                    Create & Attach Campus
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* ============================================================= */}
       {/* MODAL 8: REVISE AGREEMENT (NEW VERSION N+1)                   */}
       {/* ============================================================= */}
@@ -5170,9 +4520,7 @@ export const FranchiseManagement: React.FC = () => {
 
                     {(!selectedFranchiseForEdit.branches || selectedFranchiseForEdit.branches.length === 0) ? (
                       <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl text-center text-xs text-slate-500">
-                        No institutes or campus branches are currently linked to this franchise center.
-                        <br />
-                        <span className="text-slate-400">Use either option below to link an existing institute or create a new branch.</span>
+                        No campus branch is currently linked to this franchise center.
                       </div>
                     ) : (
                       <div className="space-y-2">
@@ -5195,138 +4543,14 @@ export const FranchiseManagement: React.FC = () => {
                                 </div>
                               </div>
                             </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDetachBranchInEdit(b.id, b.name)}
-                              className="px-2.5 py-1 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition"
-                              title="Detach branch from this franchise"
-                            >
-                              Detach
-                            </button>
+                            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {b.status || 'ACTIVE'}
+                            </span>
                           </div>
                         ))}
                       </div>
                     )}
                   </div>
-
-                  {/* Section A: Link Existing Institute */}
-                  <div className="p-4 bg-blue-50/50 border border-blue-200 rounded-2xl space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                        <Plus className="w-3.5 h-3.5 text-[#006FFF]" />
-                        Option 1: Link Existing Institute / Branch
-                      </div>
-                      <span className="text-[11px] font-semibold text-[#006FFF]">
-                        {unassignedBranches.length} Unassigned Available
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600">
-                      Select an existing unassigned institute to attach it immediately to this franchise.
-                    </p>
-
-                    {unassignedBranches.length === 0 ? (
-                      <div className="p-3 bg-white border border-slate-200 rounded-xl text-xs text-slate-500">
-                        No unassigned institutes are currently available. Use Option 2 below to create and attach a new campus.
-                      </div>
-                    ) : (
-                      <div className="flex flex-col sm:flex-row gap-2">
-                        <select
-                          value={editLinkInstituteId}
-                          onChange={(e) => setEditLinkInstituteId(e.target.value)}
-                          className="flex-1 px-3 py-2 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-[#006FFF]"
-                        >
-                          <option value="">-- Select an unassigned institute --</option>
-                          {unassignedBranches.map((b) => (
-                            <option key={b.id} value={b.id}>
-                              {b.code} - {b.name} ({b.city || 'Tamil Nadu'})
-                            </option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          disabled={!editLinkInstituteId || isLinkingBranchInEdit}
-                          onClick={handleLinkBranchInEdit}
-                          className="px-4 py-2 bg-[#006FFF] hover:bg-[#0055CC] disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-                        >
-                          {isLinkingBranchInEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                          + Link Institute
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Section B: Create & Attach New Campus */}
-                  <form onSubmit={handleCreateBranchInEdit} className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3">
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-emerald-600" />
-                      Option 2: Create & Link New Campus Branch
-                    </div>
-
-                    <p className="text-xs text-slate-600">
-                      Need a new branch campus? Create it directly here and it will be attached immediately to this franchise center.
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
-                          Campus Name <span className="text-rose-500">*</span>
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Digital Ghuru T. Nagar Campus"
-                          value={editNewBranch.name}
-                          onChange={(e) => setEditNewBranch({ ...editNewBranch, name: e.target.value })}
-                          className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white focus:ring-2 focus:ring-[#006FFF]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
-                          Campus Code (Optional, auto-generated)
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="e.g. BR-008"
-                          value={editNewBranch.code}
-                          onChange={(e) => setEditNewBranch({ ...editNewBranch, code: e.target.value })}
-                          className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white focus:ring-2 focus:ring-[#006FFF]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">City</label>
-                        <input
-                          type="text"
-                          placeholder="Chennai"
-                          value={editNewBranch.city}
-                          onChange={(e) => setEditNewBranch({ ...editNewBranch, city: e.target.value })}
-                          className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white focus:ring-2 focus:ring-[#006FFF]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Phone</label>
-                        <input
-                          type="tel"
-                          placeholder="+91 98765 43210"
-                          value={editNewBranch.phone}
-                          onChange={(e) => setEditNewBranch({ ...editNewBranch, phone: e.target.value })}
-                          className="w-full px-3 py-1.5 border rounded-lg text-xs bg-white focus:ring-2 focus:ring-[#006FFF]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex justify-end pt-2">
-                      <button
-                        type="submit"
-                        disabled={!editNewBranch.name.trim() || isSubmittingBranchInEdit}
-                        className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {isSubmittingBranchInEdit && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                        + Create & Link Campus
-                      </button>
-                    </div>
-                  </form>
                 </div>
               )}
             </div>
@@ -5920,20 +5144,11 @@ export const FranchiseManagement: React.FC = () => {
                       <span className="flex items-center gap-1.5">
                         <Building2 className="w-4 h-4 text-slate-400" /> Authorized Campus Branch
                       </span>
-                      {(!detailData.franchise.branches || detailData.franchise.branches.length === 0) && (
-                        <button
-                          type="button"
-                          onClick={() => openAddBranchModal(detailData.franchise)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-blue-50 text-[#006FFF] hover:bg-blue-100 transition border border-blue-200 cursor-pointer inline-flex items-center gap-1"
-                        >
-                          <Plus className="w-3.5 h-3.5" /> Attach Branch
-                        </button>
-                      )}
                     </div>
 
                     {!detailData.franchise.branches || detailData.franchise.branches.length === 0 ? (
                       <div className="py-6 text-center text-slate-400 text-xs">
-                        No campus branch currently attached to this franchise center. Click &ldquo;+ Attach Branch&rdquo; above to link one.
+                        No campus branch currently attached to this franchise center.
                       </div>
                     ) : (
                       <div className="space-y-2">

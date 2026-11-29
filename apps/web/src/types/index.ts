@@ -1,4 +1,4 @@
-export type UserRole = 'SUPER_ADMIN' | 'FRANCHISE_OWNER' | 'BRANCH_ADMIN' | 'ACADEMIC_ADMIN' | 'STAFF' | 'PARENT' | 'STUDENT';
+export type UserRole = 'SUPER_ADMIN' | 'FRANCHISE_OWNER' | 'ACADEMIC_ADMIN' | 'STAFF' | 'PARENT' | 'STUDENT';
 export type InstituteStatus = 'ACTIVE' | 'SUSPENDED' | 'PENDING_SETUP';
 export type StudentStatus = 'ACTIVE' | 'PASSED_OUT' | 'DISCONTINUED';
 

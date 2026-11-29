@@ -179,7 +179,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {/* Academic Admin Nav Items (Admin does NOT mark student attendance) */}
-        {(role === 'ACADEMIC_ADMIN' || role === 'BRANCH_ADMIN') && (
+        {role === 'ACADEMIC_ADMIN' && (
           <>
             <button
               onClick={() => handleSelect('academic_dashboard')}
@@ -257,12 +257,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={navItemClass('fees')}
             >
               <CreditCard className="w-5 h-5 shrink-0" /> Fees & Payments
-            </button>
-            <button
-              onClick={() => handleSelect('recorded_sessions')}
-              className={navItemClass('recorded_sessions')}
-            >
-              <Video className="w-5 h-5 shrink-0 text-rose-400" /> Recorded Sessions
             </button>
           </>
         )}

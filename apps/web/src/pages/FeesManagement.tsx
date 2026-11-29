@@ -35,7 +35,6 @@ export const FeesManagement: React.FC = () => {
   const { showToast } = useToast();
   const isAdmin =
     user?.role === 'ACADEMIC_ADMIN' ||
-    user?.role === 'BRANCH_ADMIN' ||
     user?.role === 'FRANCHISE_OWNER' ||
     user?.role === 'SUPER_ADMIN';
 

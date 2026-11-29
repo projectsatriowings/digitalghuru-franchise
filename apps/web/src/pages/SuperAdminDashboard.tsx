@@ -542,7 +542,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#006FFF] mt-1.5 shrink-0" />
-                <span>To register physical teaching locations under a partner, click <strong>Franchise Management &rarr; Add Branch</strong>.</span>
+                <span>Each franchise center automatically has its operational campus branch created upon registration.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#006FFF] mt-1.5 shrink-0" />

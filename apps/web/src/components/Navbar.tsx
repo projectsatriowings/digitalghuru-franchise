@@ -50,12 +50,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
             Franchisee Admin
           </span>
         );
-      case 'BRANCH_ADMIN':
-        return (
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
-            Branch Admin
-          </span>
-        );
       case 'ACADEMIC_ADMIN':
         return (
           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">
