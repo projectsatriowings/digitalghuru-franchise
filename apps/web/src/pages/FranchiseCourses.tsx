@@ -263,7 +263,9 @@ export const FranchiseCourses: React.FC = () => {
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-500">HQ Master Price</span>
                           <span className="font-bold text-slate-800">
-                            {formatCurrency(course.effectivePrice || course.basePrice || 0)}
+                            {Number(course.price ?? course.basePrice ?? course.effectivePrice ?? 0) > 0
+                              ? formatCurrency(course.price ?? course.basePrice ?? course.effectivePrice)
+                              : 'Custom Fee'}
                           </span>
                         </div>
 
@@ -277,7 +279,7 @@ export const FranchiseCourses: React.FC = () => {
                               <input
                                 type="number"
                                 min={0}
-                                placeholder={String(course.effectivePrice || course.basePrice || 0)}
+                                placeholder={String(course.price ?? course.basePrice ?? course.effectivePrice ?? 0)}
                                 value={feeInputs[course.id] ?? ''}
                                 onChange={(e) =>
                                   setFeeInputs({ ...feeInputs, [course.id]: e.target.value })

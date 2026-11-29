@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useDevMode } from '../utils/devMode';
 import {
   LayoutDashboard,
   Building2,
@@ -37,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { user } = useAuth();
+  const { isDevMode } = useDevMode();
   const role = user?.role;
 
   const handleSelect = (tab: string) => {
@@ -151,12 +153,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Award className="w-5 h-5 shrink-0" /> Exams & Marks
             </button>
-            <button
-              onClick={() => handleSelect('question_generator')}
-              className={navItemClass('question_generator')}
-            >
-              <FileQuestion className="w-5 h-5 shrink-0 text-amber-300" /> Question Papers
-            </button>
+            {isDevMode && (
+              <button
+                onClick={() => handleSelect('question_generator')}
+                className={navItemClass('question_generator')}
+                title="Question Papers (Developer Mode Active)"
+              >
+                <FileQuestion className="w-5 h-5 shrink-0 text-amber-300" />
+                <span className="flex-1 text-left">Question Papers</span>
+                <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 rounded border border-amber-400/30">
+                  DEV
+                </span>
+              </button>
+            )}
             <button
               onClick={() => handleSelect('progress_reviews')}
               className={navItemClass('progress_reviews')}
@@ -231,12 +240,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Award className="w-5 h-5 shrink-0" /> Exams & Marks
             </button>
 
-            <button
-              onClick={() => handleSelect('question_generator')}
-              className={navItemClass('question_generator')}
-            >
-              <FileQuestion className="w-5 h-5 shrink-0 text-amber-300" /> Question Papers
-            </button>
+            {isDevMode && (
+              <button
+                onClick={() => handleSelect('question_generator')}
+                className={navItemClass('question_generator')}
+                title="Question Papers (Developer Mode Active)"
+              >
+                <FileQuestion className="w-5 h-5 shrink-0 text-amber-300" />
+                <span className="flex-1 text-left">Question Papers</span>
+                <span className="px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-amber-400/20 text-amber-300 rounded border border-amber-400/30">
+                  DEV
+                </span>
+              </button>
+            )}
 
             <button
               onClick={() => handleSelect('progress_reviews')}
@@ -446,6 +462,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-400 font-display text-center">
         Digital Ghuru Franchise &bull; Enterprise v2.0
+        {isDevMode && (
+          <div className="mt-1 text-[10px] text-amber-400 font-semibold tracking-wide flex items-center justify-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            Developer Mode Active
+          </div>
+        )}
       </div>
     </aside>
   );

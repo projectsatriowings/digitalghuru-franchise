@@ -42,6 +42,7 @@ import {
   Camera,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Globe,
   Building,
   Laptop,
@@ -86,6 +87,28 @@ export const StudentManagement: React.FC = () => {
   const [checkingParent, setCheckingParent] = useState(false);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [openActionMenuId, setOpenActionMenuId] = useState<string | null>(null);
+
+  // Custom Dropdowns State for Admission Wizard (Step 2: Academics)
+  const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
+  const [courseSearch, setCourseSearch] = useState('');
+  const courseDropdownRef = useRef<HTMLDivElement>(null);
+
+  const [batchDropdownOpen, setBatchDropdownOpen] = useState(false);
+  const [batchSearch, setBatchSearch] = useState('');
+  const batchDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleDropdownOutsideClick = (e: MouseEvent) => {
+      if (courseDropdownRef.current && !courseDropdownRef.current.contains(e.target as Node)) {
+        setCourseDropdownOpen(false);
+      }
+      if (batchDropdownRef.current && !batchDropdownRef.current.contains(e.target as Node)) {
+        setBatchDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleDropdownOutsideClick);
+    return () => document.removeEventListener('mousedown', handleDropdownOutsideClick);
+  }, []);
 
   // Assign Batch & Subjects Modal State
   const [assignBatchStudent, setAssignBatchStudent] = useState<Student | null>(null);
@@ -1441,17 +1464,17 @@ Please keep this login and password safe. Use your registered mobile number and 
           </div>
         </div>
 
-        {/* Students Table - No Horizontal Scroll, Responsive 3-Dots Actions */}
-        <div className="w-full">
+        {/* Students Table - Responsive layout, no overlap */}
+        <div className="w-full overflow-x-auto">
           <table className="w-full text-left text-xs divide-y divide-[#EFEBE9] table-auto">
             <thead>
               <tr className="border-b border-[#E2E8F0] text-[#64748B] bg-[#F8FAFC] uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-3.5 font-bold">Student Name</th>
-                <th className="py-3 px-3 font-bold">Admission No</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap">Admission No</th>
                 <th className="py-3 px-3 font-bold">Subjects & Global LMS</th>
-                <th className="py-3 px-3 font-bold">Batch / Mode</th>
-                <th className="py-3 px-3 font-bold">Linked Guardians</th>
-                <th className="py-3 px-2 font-bold text-center">Status</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[190px]">Batch / Mode</th>
+                <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[150px]">Linked Guardians</th>
+                <th className="py-3 px-2 font-bold text-center whitespace-nowrap">Status</th>
                 <th className="py-3 px-3 font-bold text-right w-14">Actions</th>
               </tr>
             </thead>
@@ -1562,7 +1585,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                         className="py-3 px-3 text-[#475569]"
                         onClick={() => setSelectedStudentId(student.id)}
                       >
-                        <div className="flex flex-wrap items-center gap-1 max-w-[200px]">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-[180px] max-w-[260px]">
                           {(() => {
                             const activeBatchList = (student.enrollments || [])
                               .filter((e: any) => e.isActive !== false && e.batch?.name)
@@ -1585,17 +1608,17 @@ Please keep this login and password safe. Use your registered mobile number and 
                                       <span
                                         key={bId}
                                         title={`Batch: ${bName}`}
-                                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap shadow-xs ${isUserBatch
+                                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border shadow-xs max-w-full ${isUserBatch
                                             ? 'bg-amber-100 text-[#0F172A] border-amber-300 font-bold'
                                             : 'bg-[#F8FAFC] text-[#006FFF] border-[#E2E8F0]'
                                           }`}
                                       >
-                                        {bName}
+                                        <span className="truncate max-w-[220px]">{bName}</span>
                                       </span>
                                     );
                                   })}
                                   {lmsList.some((ce) => ce.mode === 'OFFLINE') && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 whitespace-nowrap">
                                       OFFLINE + LMS
                                     </span>
                                   )}
@@ -1605,7 +1628,7 @@ Please keep this login and password safe. Use your registered mobile number and 
 
                             if (!student.instituteId) {
                               return (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold whitespace-nowrap">
                                   <Globe className="w-3 h-3" /> Online Direct
                                 </span>
                               );
@@ -1618,7 +1641,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                                   e.stopPropagation();
                                   handleOpenAssignBatchModal(student);
                                 }}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold transition"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold transition whitespace-nowrap"
                                 title="Assign to batch"
                               >
                                 <Plus className="w-3 h-3" /> Assign Batch
@@ -2206,28 +2229,180 @@ Please keep this login and password safe. Use your registered mobile number and 
                         </span>
                       )}
                     </div>
-                    <select
-                      value={formData.globalCourseId}
-                      onChange={(e) => {
-                        const newCourseId = e.target.value;
-                        const currentBatch = batches.find((b) => b.id === formData.batchId);
-                        const batchValidForCourse = currentBatch && currentBatch.courseId === newCourseId;
-                        setFormData((prev) => ({
-                          ...prev,
-                          globalCourseId: newCourseId,
-                          batchId: batchValidForCourse ? prev.batchId : '',
-                          subjectIds: batchValidForCourse ? prev.subjectIds : [],
-                        }));
-                      }}
-                      className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
-                    >
-                      <option value="">-- Select Course --</option>
-                      {enabledGlobalCourses.map((c: any) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title}{c.duration ? ` (${c.duration})` : ''}{c.format ? ` • ${c.format}` : ''}
-                        </option>
-                      ))}
-                    </select>
+                    {/* Custom Modern Course Dropdown */}
+                    <div className="relative" ref={courseDropdownRef}>
+                      {(() => {
+                        const selectedCourse = enabledGlobalCourses.find((c) => c.id === formData.globalCourseId);
+                        const filteredCourses = enabledGlobalCourses.filter((c) =>
+                          c.title.toLowerCase().includes(courseSearch.toLowerCase()) ||
+                          (c.code && c.code.toLowerCase().includes(courseSearch.toLowerCase()))
+                        );
+
+                        return (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCourseDropdownOpen(!courseDropdownOpen);
+                                setBatchDropdownOpen(false);
+                              }}
+                              className={`w-full bg-white border rounded-xl px-3.5 py-2.5 text-left transition-all duration-150 flex items-center justify-between gap-3 shadow-2xs ${
+                                courseDropdownOpen
+                                  ? 'border-[#006FFF] ring-2 ring-[#006FFF]/20'
+                                  : 'border-[#E2E8F0] hover:border-slate-300'
+                              }`}
+                            >
+                              {selectedCourse ? (
+                                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                  <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0 text-[#006FFF]">
+                                    <BookOpen className="w-3.5 h-3.5" />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-bold text-[#0F172A] truncate">
+                                      {selectedCourse.title}
+                                    </div>
+                                    <div className="flex items-center gap-1.5 text-[10px] text-[#64748B] mt-0.5 truncate">
+                                      {selectedCourse.duration && (
+                                        <span className="font-medium text-slate-500">{selectedCourse.duration}</span>
+                                      )}
+                                      {selectedCourse.duration && selectedCourse.format && <span>•</span>}
+                                      {selectedCourse.format && (
+                                        <span className="text-slate-500 font-medium truncate">{selectedCourse.format}</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-center gap-2 text-slate-400 text-xs font-medium">
+                                  <BookOpen className="w-4 h-4 text-slate-300 shrink-0" />
+                                  <span>-- Select Course --</span>
+                                </div>
+                              )}
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                                  courseDropdownOpen ? 'rotate-180 text-[#006FFF]' : ''
+                                }`}
+                              />
+                            </button>
+
+                            {courseDropdownOpen && (
+                              <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95">
+                                {enabledGlobalCourses.length > 3 && (
+                                  <div
+                                    className="p-2 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    <input
+                                      type="text"
+                                      placeholder="Search courses..."
+                                      value={courseSearch}
+                                      onChange={(e) => setCourseSearch(e.target.value)}
+                                      className="w-full text-xs bg-transparent border-none outline-none text-slate-800 placeholder:text-slate-400"
+                                    />
+                                    {courseSearch && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setCourseSearch('')}
+                                        className="text-slate-400 hover:text-slate-600"
+                                      >
+                                        <X className="w-3 h-3" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+
+                                <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                                  {formData.globalCourseId && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setFormData((prev) => ({
+                                          ...prev,
+                                          globalCourseId: '',
+                                          batchId: '',
+                                          subjectIds: [],
+                                        }));
+                                        setCourseDropdownOpen(false);
+                                        setCourseSearch('');
+                                      }}
+                                      className="w-full px-3.5 py-2 text-left text-xs text-rose-600 hover:bg-rose-50/50 flex items-center gap-2 transition-colors font-medium border-b border-slate-100"
+                                    >
+                                      <X className="w-3.5 h-3.5 text-rose-500" />
+                                      <span>Clear Course Selection</span>
+                                    </button>
+                                  )}
+
+                                  {filteredCourses.length === 0 ? (
+                                    <div className="p-4 text-center text-xs text-slate-400">
+                                      No courses found
+                                    </div>
+                                  ) : (
+                                    filteredCourses.map((c: any) => {
+                                      const isSelected = c.id === formData.globalCourseId;
+                                      return (
+                                        <button
+                                          key={c.id}
+                                          type="button"
+                                          onClick={() => {
+                                            const newCourseId = c.id;
+                                            const currentBatch = batches.find((b) => b.id === formData.batchId);
+                                            const batchValidForCourse = currentBatch && currentBatch.courseId === newCourseId;
+                                            setFormData((prev) => ({
+                                              ...prev,
+                                              globalCourseId: newCourseId,
+                                              batchId: batchValidForCourse ? prev.batchId : '',
+                                              subjectIds: batchValidForCourse ? prev.subjectIds : [],
+                                            }));
+                                            setCourseDropdownOpen(false);
+                                            setCourseSearch('');
+                                          }}
+                                          className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
+                                            isSelected
+                                              ? 'bg-blue-50/80 text-[#006FFF]'
+                                              : 'hover:bg-slate-50/80 text-slate-800'
+                                          }`}
+                                        >
+                                          <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                              <span className={`text-xs font-bold leading-tight ${isSelected ? 'text-[#006FFF]' : 'text-slate-900'}`}>
+                                                {c.title}
+                                              </span>
+                                              {c.code && (
+                                                <span className="text-[9px] font-mono font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                                  {c.code}
+                                                </span>
+                                              )}
+                                            </div>
+                                            <div className="flex items-center gap-1.5 text-[10px] text-slate-500 mt-1 flex-wrap">
+                                              {c.duration && (
+                                                <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-md font-medium">
+                                                  {c.duration}
+                                                </span>
+                                              )}
+                                              {c.format && (
+                                                <span className="bg-blue-50 text-[#006FFF] px-1.5 py-0.5 rounded-md font-medium">
+                                                  {c.format}
+                                                </span>
+                                              )}
+                                            </div>
+                                          </div>
+                                          {isSelected && (
+                                            <div className="w-5 h-5 rounded-full bg-[#006FFF] text-white flex items-center justify-center shrink-0">
+                                              <Check className="w-3 h-3 stroke-[3]" />
+                                            </div>
+                                          )}
+                                        </button>
+                                      );
+                                    })
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
 
                     {formData.globalCourseId && !formData.onlineDirect && (
                       <div className="grid grid-cols-2 gap-2 pt-1">
@@ -2292,29 +2467,184 @@ Please keep this login and password safe. Use your registered mobile number and 
                                   No active batch found specifically linked to this course yet. You can create a batch for this course in Academics Management or proceed with admission and assign a batch later.
                                 </div>
                               ) : (
-                                <select
-                                  value={formData.batchId}
-                                  onChange={(e) => {
-                                    const bId = e.target.value;
-                                    const b = batches.find((x) => x.id === bId);
-                                    const subIds = b?.batchSubjects?.map((bs: any) => bs.subject?.id || bs.subjectId).filter(Boolean) || [];
-                                    setFormData((prev) => ({
-                                      ...prev,
-                                      batchId: bId,
-                                      subjectIds: subIds,
-                                      // 2-way sync: auto-populate course if batch is linked to a course
-                                      globalCourseId: b?.courseId || prev.globalCourseId,
-                                    }));
-                                  }}
-                                  className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
-                                >
-                                  <option value="">Select Class Batch (Optional - can be assigned later)</option>
-                                  {courseBatches.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                      {b.name} ({b.academicYear}) {b.course?.title ? `• [${b.course.title}]` : ''} • 🕒 {b.schedule || 'Flexible Timings'}
-                                    </option>
-                                  ))}
-                                </select>
+                                <div className="relative" ref={batchDropdownRef}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBatchDropdownOpen(!batchDropdownOpen);
+                                      setCourseDropdownOpen(false);
+                                    }}
+                                    className={`w-full bg-white border rounded-xl px-3.5 py-2.5 text-left transition-all duration-150 flex items-center justify-between gap-3 shadow-2xs ${
+                                      batchDropdownOpen
+                                        ? 'border-[#006FFF] ring-2 ring-[#006FFF]/20'
+                                        : 'border-[#E2E8F0] hover:border-slate-300'
+                                    }`}
+                                  >
+                                    {selectedBatch ? (
+                                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                        <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0 text-indigo-600">
+                                          <Users className="w-3.5 h-3.5" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <div className="flex items-center gap-2 truncate">
+                                            <span className="text-xs font-bold text-[#0F172A] truncate">
+                                              {selectedBatch.name}
+                                            </span>
+                                            {selectedBatch.academicYear && (
+                                              <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded shrink-0">
+                                                {selectedBatch.academicYear}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="flex items-center gap-1.5 text-[10px] text-blue-700 font-medium mt-0.5 truncate">
+                                            <Clock className="w-3 h-3 text-[#006FFF] shrink-0" />
+                                            <span className="truncate">{selectedBatch.schedule || 'Flexible Timings'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="flex items-center gap-2 text-slate-400 text-xs font-medium">
+                                        <Clock className="w-4 h-4 text-slate-300 shrink-0" />
+                                        <span>Select Class Batch (Optional - can be assigned later)</span>
+                                      </div>
+                                    )}
+                                    <ChevronDown
+                                      className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                                        batchDropdownOpen ? 'rotate-180 text-[#006FFF]' : ''
+                                      }`}
+                                    />
+                                  </button>
+
+                                  {batchDropdownOpen && (
+                                    <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in zoom-in-95">
+                                      {courseBatches.length > 3 && (
+                                        <div
+                                          className="p-2 border-b border-slate-100 bg-slate-50/60 flex items-center gap-2"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                          <input
+                                            type="text"
+                                            placeholder="Search batches..."
+                                            value={batchSearch}
+                                            onChange={(e) => setBatchSearch(e.target.value)}
+                                            className="w-full text-xs bg-transparent border-none outline-none text-slate-800 placeholder:text-slate-400"
+                                          />
+                                          {batchSearch && (
+                                            <button
+                                              type="button"
+                                              onClick={() => setBatchSearch('')}
+                                              className="text-slate-400 hover:text-slate-600"
+                                            >
+                                              <X className="w-3 h-3" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      )}
+
+                                      <div className="max-h-60 overflow-y-auto divide-y divide-slate-100">
+                                        {/* Optional / None choice */}
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setFormData((prev) => ({
+                                              ...prev,
+                                              batchId: '',
+                                              subjectIds: [],
+                                            }));
+                                            setBatchDropdownOpen(false);
+                                            setBatchSearch('');
+                                          }}
+                                          className={`w-full px-3.5 py-2.5 text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                                            !formData.batchId
+                                              ? 'bg-slate-50 text-slate-800 font-bold'
+                                              : 'text-slate-500 hover:bg-slate-50'
+                                          }`}
+                                        >
+                                          <div className="flex items-center gap-2">
+                                            <div className="w-5 h-5 rounded-full border border-slate-300 flex items-center justify-center text-slate-400">
+                                              <X className="w-3 h-3" />
+                                            </div>
+                                            <span>None (Assign batch later)</span>
+                                          </div>
+                                          {!formData.batchId && (
+                                            <Check className="w-3.5 h-3.5 text-slate-500" />
+                                          )}
+                                        </button>
+
+                                        {(() => {
+                                          const filteredBatches = courseBatches.filter((b) =>
+                                            b.name.toLowerCase().includes(batchSearch.toLowerCase()) ||
+                                            (b.schedule && b.schedule.toLowerCase().includes(batchSearch.toLowerCase())) ||
+                                            (b.academicYear && b.academicYear.toLowerCase().includes(batchSearch.toLowerCase()))
+                                          );
+
+                                          if (filteredBatches.length === 0) {
+                                            return (
+                                              <div className="p-4 text-center text-xs text-slate-400">
+                                                No matching batches found
+                                              </div>
+                                            );
+                                          }
+
+                                          return filteredBatches.map((b) => {
+                                            const isSelected = b.id === formData.batchId;
+                                            return (
+                                              <button
+                                                key={b.id}
+                                                type="button"
+                                                onClick={() => {
+                                                  const bId = b.id;
+                                                  const subIds = b?.batchSubjects?.map((bs: any) => bs.subject?.id || bs.subjectId).filter(Boolean) || [];
+                                                  setFormData((prev) => ({
+                                                    ...prev,
+                                                    batchId: bId,
+                                                    subjectIds: subIds,
+                                                    globalCourseId: b?.courseId || prev.globalCourseId,
+                                                  }));
+                                                  setBatchDropdownOpen(false);
+                                                  setBatchSearch('');
+                                                }}
+                                                className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors ${
+                                                  isSelected
+                                                    ? 'bg-blue-50/80 text-[#006FFF]'
+                                                    : 'hover:bg-slate-50/80 text-slate-800'
+                                                }`}
+                                              >
+                                                <div className="min-w-0 flex-1">
+                                                  <div className="flex items-center gap-2 flex-wrap">
+                                                    <span className={`text-xs font-bold leading-tight ${isSelected ? 'text-[#006FFF]' : 'text-slate-900'}`}>
+                                                      {b.name}
+                                                    </span>
+                                                    {b.academicYear && (
+                                                      <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                                                        {b.academicYear}
+                                                      </span>
+                                                    )}
+                                                  </div>
+                                                  <div className="flex items-center gap-1.5 text-[10px] text-blue-700 font-medium mt-1">
+                                                    <Clock className="w-3 h-3 text-[#006FFF] shrink-0" />
+                                                    <span>{b.schedule || 'Flexible Timings'}</span>
+                                                  </div>
+                                                  {b.course?.title && (
+                                                    <div className="text-[10px] text-slate-400 mt-0.5 truncate">
+                                                      Course: {b.course.title}
+                                                    </div>
+                                                  )}
+                                                </div>
+                                                {isSelected && (
+                                                  <div className="w-5 h-5 rounded-full bg-[#006FFF] text-white flex items-center justify-center shrink-0">
+                                                    <Check className="w-3 h-3 stroke-[3]" />
+                                                  </div>
+                                                )}
+                                              </button>
+                                            );
+                                          });
+                                        })()}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
                               )}
 
                               {/* Prominent Batch Schedule & Timing Banner */}

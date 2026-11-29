@@ -7,6 +7,8 @@ import { Login } from './pages/Login';
 import { PageSkeleton } from './components/PageSkeleton';
 import { ToastProvider } from './context/ToastContext';
 import { useFormKeyboardNavigation } from './hooks/useFormKeyboardNavigation';
+import { DeveloperUnlockModal } from './components/DeveloperUnlockModal';
+import { isDevModeEnabled, useDevMode } from './utils/devMode';
 
 // Route-level code splitting via React.lazy (with prefetch helpers for instant tab switches)
 const loadFranchiseManagement = () => import('./pages/FranchiseManagement');
@@ -57,8 +59,12 @@ const getDefaultTabForRole = (role?: string): string => {
   }
 };
 
-const isTabAllowedForRole = (tab: string, role?: string): boolean => {
+const isTabAllowedForRole = (tab: string, role?: string, devMode?: boolean): boolean => {
   if (!role) return false;
+  // AI Question Paper Generator is gated behind Developer Mode until next phase
+  if (tab === 'question_generator' && !devMode) {
+    return false;
+  }
   switch (role) {
     case 'SUPER_ADMIN':
       return ['super_admin_dashboard', 'franchise_management', 'course_management', 'monthly_settlements', 'staff', 'students', 'academics', 'exams', 'fees', 'recorded_sessions'].includes(tab);
@@ -80,11 +86,16 @@ const isTabAllowedForRole = (tab: string, role?: string): boolean => {
 const AppContent: React.FC = () => {
   useFormKeyboardNavigation();
   const { user, loading } = useAuth();
+  const { isDevMode } = useDevMode();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>(() => {
     const raw = window.location.pathname.replace(/^\//, '').trim();
     if (raw && raw !== '/') {
-      return raw === 'learning_materials' ? 'materials' : raw;
+      const normalized = raw === 'learning_materials' ? 'materials' : raw;
+      if (normalized === 'question_generator' && !isDevModeEnabled()) {
+        return 'academic_dashboard';
+      }
+      return normalized;
     }
     return 'academic_dashboard';
   });
@@ -100,21 +111,21 @@ const AppContent: React.FC = () => {
 
     const raw = window.location.pathname.replace(/^\//, '').trim();
     const targetTab = raw === 'learning_materials' ? 'materials' : raw;
-    if (targetTab && isTabAllowedForRole(targetTab, user.role)) {
+    if (targetTab && isTabAllowedForRole(targetTab, user.role, isDevMode)) {
       setCurrentTab(targetTab);
     } else {
       const defaultTab = getDefaultTabForRole(user.role);
       setCurrentTab(defaultTab);
       window.history.replaceState({}, '', `/${defaultTab}`);
     }
-  }, [user]);
+  }, [user, isDevMode]);
 
   useEffect(() => {
     const handleTabChange = (e: any) => {
       const { tab } = e.detail || {};
       if (tab) {
         const normalized = tab === 'learning_materials' ? 'materials' : tab;
-        if (!user || isTabAllowedForRole(normalized, user.role)) {
+        if (!user || isTabAllowedForRole(normalized, user.role, isDevModeEnabled())) {
           setCurrentTab(normalized);
         }
       }
@@ -123,7 +134,7 @@ const AppContent: React.FC = () => {
       const raw = window.location.pathname.replace(/^\//, '').trim();
       if (raw) {
         const normalized = raw === 'learning_materials' ? 'materials' : raw;
-        if (!user || isTabAllowedForRole(normalized, user.role)) {
+        if (!user || isTabAllowedForRole(normalized, user.role, isDevModeEnabled())) {
           setCurrentTab(normalized);
         } else if (user) {
           const defaultTab = getDefaultTabForRole(user.role);
@@ -168,12 +179,12 @@ const AppContent: React.FC = () => {
   }, [user]);
 
   useEffect(() => {
-    if (user && !isTabAllowedForRole(currentTab, user.role)) {
+    if (user && !isTabAllowedForRole(currentTab, user.role, isDevMode)) {
       const defaultTab = getDefaultTabForRole(user.role);
       setCurrentTab(defaultTab);
       window.history.replaceState({}, '', `/${defaultTab}`);
     }
-  }, [user, currentTab]);
+  }, [user, currentTab, isDevMode]);
 
   if (loading) {
     return (
@@ -291,7 +302,7 @@ const AppContent: React.FC = () => {
 
                 {currentTab === 'exams' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'STAFF' || user.role === 'STUDENT' || user.role === 'FRANCHISE_OWNER') && <ExaminationsManagement />}
 
-                {currentTab === 'question_generator' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'FRANCHISE_OWNER') && <QuestionGenerator />}
+                {currentTab === 'question_generator' && isDevMode && (user.role === 'ACADEMIC_ADMIN' || user.role === 'FRANCHISE_OWNER') && <QuestionGenerator />}
 
                 {currentTab === 'progress_reviews' && <ProgressReviewsManagement />}
 
@@ -316,6 +327,7 @@ export default function App() {
       <ToastProvider>
         <AuthProvider>
           <AppContent />
+          <DeveloperUnlockModal />
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
