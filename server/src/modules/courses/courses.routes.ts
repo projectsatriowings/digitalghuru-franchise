@@ -98,21 +98,21 @@ router.get('/students/:studentId/certificates', authenticateToken, listStudentCe
 router.get(
   '/my-franchise-context',
   authenticateToken,
-  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN'),
+  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN', 'STAFF'),
   getMyFranchiseCourseContext
 );
 
 router.get(
   '/franchise/:franchiseId',
   authenticateToken,
-  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN'),
+  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN', 'STAFF'),
   listFranchiseCourses
 );
 
 router.get(
   '/franchise/:franchiseId/enrollments',
   authenticateToken,
-  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN'),
+  requireRole('SUPER_ADMIN', 'FRANCHISE_OWNER', 'BRANCH_ADMIN', 'ACADEMIC_ADMIN', 'STAFF'),
   listFranchiseEnrollments
 );
 

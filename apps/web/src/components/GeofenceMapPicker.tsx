@@ -129,10 +129,10 @@ export const GeofenceMapPicker: React.FC<GeofenceMapPickerProps> = ({
       // Circular geofence boundary overlay (200m)
       const circle = L.circle([defaultLat, defaultLng], {
         radius: radius || 200,
-        color: '#4E342E',
+        color: '#006FFF',
         weight: 2,
-        fillColor: '#8D6E63',
-        fillOpacity: 0.25,
+        fillColor: '#006FFF',
+        fillOpacity: 0.2,
       }).addTo(map);
 
       markerRef.current = marker;
@@ -510,7 +510,7 @@ export const GeofenceMapPicker: React.FC<GeofenceMapPickerProps> = ({
                     }
                   }}
                   placeholder="Search town, street, area, PIN code, or paste coordinates (e.g. 10.9602, 79.3844)..."
-                  className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#6D4C41]"
+                  className="w-full pl-9 pr-8 py-2.5 text-xs rounded-xl border border-[#E2E8F0] bg-white text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 focus:border-[#006FFF]"
                 />
                 {searchQuery && (
                   <button
@@ -529,7 +529,7 @@ export const GeofenceMapPicker: React.FC<GeofenceMapPickerProps> = ({
                 type="button"
                 onClick={() => handleSearch()}
                 disabled={searching}
-                className="px-4 py-2.5 text-xs font-semibold bg-[#8D6E63] text-white rounded-xl hover:bg-[#006FFF] disabled:opacity-50 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-4 py-2.5 text-xs font-semibold bg-[#006FFF] text-white rounded-xl hover:bg-[#0055CC] disabled:opacity-50 transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer shadow-sm"
               >
                 {searching ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
                 <span>Search</span>

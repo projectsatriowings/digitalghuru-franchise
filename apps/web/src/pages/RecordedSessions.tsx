@@ -126,20 +126,26 @@ export const RecordedSessions: React.FC<RecordedSessionsProps> = ({
   const loadFormMetadata = async () => {
     try {
       // 1. Load franchise courses
-      let targetFranchiseId: string | null = null;
-      try {
-        const ctxRes = await apiFetch('/courses/my-franchise-context');
-        targetFranchiseId = ctxRes?.data?.franchise?.id || null;
-      } catch {
-        if (activeInstitute?.id && activeInstitute.id !== 'ALL') {
-          targetFranchiseId = activeInstitute.id;
+      let targetFranchiseId: string | null = (activeInstitute as any)?.franchiseId || null;
+      if (!targetFranchiseId) {
+        try {
+          const ctxRes = await apiFetch('/courses/my-franchise-context');
+          targetFranchiseId = ctxRes?.data?.franchise?.id || null;
+        } catch {
+          if (activeInstitute?.id && activeInstitute.id !== 'ALL') {
+            targetFranchiseId = activeInstitute.id;
+          }
         }
       }
 
       if (targetFranchiseId) {
-        const cRes = await apiFetch(`/courses/franchise/${targetFranchiseId}`, { skipCache: true });
-        if (cRes.success && Array.isArray(cRes.data)) {
-          setAvailableCourses(cRes.data.map((c: any) => ({ id: c.id, title: c.title })));
+        try {
+          const cRes = await apiFetch(`/courses/franchise/${targetFranchiseId}`, { skipCache: true });
+          if (cRes.success && Array.isArray(cRes.data)) {
+            setAvailableCourses(cRes.data.map((c: any) => ({ id: c.id, title: c.title })));
+          }
+        } catch (cErr) {
+          console.warn('Failed to fetch franchise courses for metadata:', cErr);
         }
       } else {
         const allCRes = await apiFetch('/courses', { skipCache: true });
@@ -274,61 +280,67 @@ export const RecordedSessions: React.FC<RecordedSessionsProps> = ({
         }
       } else {
         // Franchise Owner / Administrator / Staff: fetch franchise courses
-        let targetFranchiseId: string | null = null;
-        try {
-          const ctxRes = await apiFetch('/courses/my-franchise-context');
-          targetFranchiseId = ctxRes?.data?.franchise?.id || null;
-        } catch {
-          if (activeInstitute?.id && activeInstitute.id !== 'ALL') {
-            targetFranchiseId = activeInstitute.id;
+        let targetFranchiseId: string | null = (activeInstitute as any)?.franchiseId || null;
+        if (!targetFranchiseId) {
+          try {
+            const ctxRes = await apiFetch('/courses/my-franchise-context');
+            targetFranchiseId = ctxRes?.data?.franchise?.id || null;
+          } catch {
+            if (activeInstitute?.id && activeInstitute.id !== 'ALL') {
+              targetFranchiseId = activeInstitute.id;
+            }
           }
         }
 
         if (targetFranchiseId) {
-          const res = await apiFetch(`/courses/franchise/${targetFranchiseId}`, { skipCache: true });
-          if (res.success && Array.isArray(res.data)) {
-            for (const course of res.data) {
-              const courseId = course.id;
-              const courseTitle = course.title;
-              const courseThumbnail = course.thumbnailUrl;
-              const categoryName = course.category?.name || 'Curriculum';
+          try {
+            const res = await apiFetch(`/courses/franchise/${targetFranchiseId}`, { skipCache: true });
+            if (res.success && Array.isArray(res.data)) {
+              for (const course of res.data) {
+                const courseId = course.id;
+                const courseTitle = course.title;
+                const courseThumbnail = course.thumbnailUrl;
+                const categoryName = course.category?.name || 'Curriculum';
 
-              const modules = course.activeCurriculumVersion?.modules || [];
-              let courseSessionCount = 0;
+                const modules = course.activeCurriculumVersion?.modules || [];
+                let courseSessionCount = 0;
 
-              for (const mod of modules) {
-                const chapters = mod.chapters || [];
-                for (const ch of chapters) {
-                  if (ch.videoUrl && ch.videoUrl.trim()) {
-                    courseSessionCount++;
-                    items.push({
-                      id: ch.id,
-                      title: ch.title,
-                      description: ch.description,
-                      videoUrl: ch.videoUrl.trim(),
-                      duration: ch.duration,
-                      durationMinutes: parseDurationToMinutes(ch.duration),
-                      position: ch.position || 0,
-                      isFree: ch.isFree,
-                      moduleId: mod.id,
-                      moduleTitle: mod.title,
-                      courseId,
-                      courseTitle,
-                      courseThumbnail,
-                      categoryName,
-                      batchName: null,
-                      isCurriculumLesson: true,
-                    });
+                for (const mod of modules) {
+                  const chapters = mod.chapters || [];
+                  for (const ch of chapters) {
+                    if (ch.videoUrl && ch.videoUrl.trim()) {
+                      courseSessionCount++;
+                      items.push({
+                        id: ch.id,
+                        title: ch.title,
+                        description: ch.description,
+                        videoUrl: ch.videoUrl.trim(),
+                        duration: ch.duration,
+                        durationMinutes: parseDurationToMinutes(ch.duration),
+                        position: ch.position || 0,
+                        isFree: ch.isFree,
+                        moduleId: mod.id,
+                        moduleTitle: mod.title,
+                        courseId,
+                        courseTitle,
+                        courseThumbnail,
+                        categoryName,
+                        batchName: null,
+                        isCurriculumLesson: true,
+                      });
+                    }
                   }
                 }
-              }
 
-              if (courseSessionCount > 0) {
-                const existing = courseMap.get(courseId) || { id: courseId, title: courseTitle, count: 0 };
-                existing.count += courseSessionCount;
-                courseMap.set(courseId, existing);
+                if (courseSessionCount > 0) {
+                  const existing = courseMap.get(courseId) || { id: courseId, title: courseTitle, count: 0 };
+                  existing.count += courseSessionCount;
+                  courseMap.set(courseId, existing);
+                }
               }
             }
+          } catch (courseErr) {
+            console.warn('Failed to fetch franchise curriculum courses:', courseErr);
           }
         }
       }
