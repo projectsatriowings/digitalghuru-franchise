@@ -181,17 +181,46 @@ export const experienceSchema = z.object({
  */
 export async function listStaff(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    const requestedFranchiseId = (req.query.franchiseId as string || '').trim();
+    const requestedInstituteId = (req.query.instituteId as string || '').trim();
+
+    // For non-superadmin users, institute context is strictly required
     const instituteId = req.instituteId;
-    if (!instituteId) {
+    if (!isSuperAdmin && !instituteId) {
       return res.status(400).json({ success: false, error: 'Institute context required' });
     }
 
     const search = (req.query.search as string || '').trim();
     const isActiveFilter = req.query.isActive !== undefined ? req.query.isActive === 'true' : undefined;
 
-    const where: any = {
-      instituteId,
-    };
+    const where: any = {};
+
+    if (isSuperAdmin) {
+      // Super Admin: Central trainer directory across all franchises by default, with optional filters
+      if (requestedFranchiseId && requestedFranchiseId !== 'ALL' && requestedFranchiseId !== 'all') {
+        where.institute = {
+          franchiseId: requestedFranchiseId,
+        };
+      }
+      if (requestedInstituteId && requestedInstituteId !== 'ALL' && requestedInstituteId !== 'all') {
+        where.instituteId = requestedInstituteId;
+      }
+    } else {
+      // Franchisee / Campus scoped users: strictly restricted to their assigned institute
+      where.instituteId = instituteId;
+      if (
+        requestedFranchiseId &&
+        requestedFranchiseId !== 'ALL' &&
+        requestedFranchiseId !== 'all' &&
+        (!req.franchiseId || requestedFranchiseId !== req.franchiseId)
+      ) {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden: You do not have permission to access trainers belonging to another franchise',
+        });
+      }
+    }
 
     if (isActiveFilter !== undefined) {
       where.user = { isActive: isActiveFilter };
@@ -204,6 +233,9 @@ export async function listStaff(req: AuthenticatedRequest, res: Response) {
         { department: { contains: search, mode: 'insensitive' } },
         { user: { fullName: { contains: search, mode: 'insensitive' } } },
         { user: { email: { contains: search, mode: 'insensitive' } } },
+        { user: { phone: { contains: search, mode: 'insensitive' } } },
+        { institute: { name: { contains: search, mode: 'insensitive' } } },
+        { institute: { franchise: { name: { contains: search, mode: 'insensitive' } } } },
       ];
     }
 
@@ -221,6 +253,21 @@ export async function listStaff(req: AuthenticatedRequest, res: Response) {
         avatarUrl: true,
         permissionsJson: true,
         createdAt: true,
+        institute: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            franchiseId: true,
+            franchise: {
+              select: {
+                id: true,
+                name: true,
+                code: true,
+              },
+            },
+          },
+        },
         user: {
           select: {
             id: true,
@@ -568,15 +615,36 @@ export async function createStaff(req: AuthenticatedRequest, res: Response) {
  */
 export async function getStaffById(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (!instituteId) {
+        return res.status(400).json({ success: false, error: 'Institute context required' });
+      }
+      where.instituteId = instituteId; // strict institute isolation for non-superadmin
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: {
-        id,
-        instituteId, // strict institute isolation
-      },
+      where,
       include: {
+        institute: {
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            franchiseId: true,
+            franchise: {
+              select: {
+                id: true,
+                name: true,
+                code: true,
+              },
+            },
+          },
+        },
         user: {
           select: {
             id: true,
