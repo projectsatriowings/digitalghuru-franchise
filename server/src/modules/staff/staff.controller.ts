@@ -794,11 +794,23 @@ export async function getStaffById(req: AuthenticatedRequest, res: Response) {
  */
 export async function updateStaff(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
-    if (!instituteId) {
-      return res.status(403).json({ success: false, error: 'Institute context required' });
-    }
     const { id } = req.params;
+
+    // Strict restriction: Reject any attempt to reassign campus branch or franchise
+    if ((req.body as any).instituteId !== undefined) {
+      return res.status(400).json({
+        success: false,
+        error: 'Reassignment of trainer campus branch or franchise is not permitted',
+      });
+    }
+    if ((req.body as any).franchiseId !== undefined) {
+      return res.status(400).json({
+        success: false,
+        error: 'Reassignment of trainer franchise is not permitted',
+      });
+    }
 
     const parse = updateStaffSchema.safeParse(req.body);
     if (!parse.success) {
@@ -808,8 +820,20 @@ export async function updateStaff(req: AuthenticatedRequest, res: Response) {
       });
     }
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const existing = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
       include: { user: true },
     });
 
@@ -817,14 +841,15 @@ export async function updateStaff(req: AuthenticatedRequest, res: Response) {
       return res.status(404).json({ success: false, error: 'Staff member not found' });
     }
 
+    const targetInstituteId = existing.instituteId;
     const data = parse.data;
 
-    // Check employee code uniqueness if changed
+    // Check employee code uniqueness if changed within the trainer's institute
     if (data.employeeCode && data.employeeCode.trim() !== existing.employeeCode) {
       const codeTaken = await prisma.staffProfile.findUnique({
         where: {
           instituteId_employeeCode: {
-            instituteId,
+            instituteId: targetInstituteId,
             employeeCode: data.employeeCode.trim(),
           },
         },
@@ -921,10 +946,10 @@ export async function updateStaff(req: AuthenticatedRequest, res: Response) {
         },
       });
 
-      // Record Audit Log
+      // Record Audit Log with the trainer's actual campus branch instituteId
       await tx.auditLog.create({
         data: {
-          instituteId,
+          instituteId: targetInstituteId,
           userId: req.user?.userId || null,
           action: 'STAFF_UPDATED',
           entityType: 'StaffProfile',
@@ -950,6 +975,7 @@ export async function updateStaff(req: AuthenticatedRequest, res: Response) {
  */
 export async function updateStaffStatus(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
 
@@ -963,8 +989,20 @@ export async function updateStaffStatus(req: AuthenticatedRequest, res: Response
 
     const { isActive, reason } = parse.data;
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
       include: { user: true },
     });
 
@@ -980,18 +1018,20 @@ export async function updateStaffStatus(req: AuthenticatedRequest, res: Response
       });
     }
 
+    const targetInstituteId = staff.instituteId;
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: staff.userId },
         data: { isActive },
       }),
       prisma.instituteMembership.updateMany({
-        where: { instituteId, userId: staff.userId },
+        where: { userId: staff.userId },
         data: { isActive },
       }),
       prisma.auditLog.create({
         data: {
-          instituteId,
+          instituteId: targetInstituteId,
           userId: req.user?.userId || null,
           action: isActive ? 'STAFF_ACTIVATED' : 'STAFF_DEACTIVATED',
           entityType: 'StaffProfile',
@@ -1000,6 +1040,10 @@ export async function updateStaffStatus(req: AuthenticatedRequest, res: Response
         },
       }),
     ]);
+
+    // Invalidate and update the active user status cache immediately
+    const userStatusCacheKey = `user:status:${staff.userId}`;
+    serverCache.set(userStatusCacheKey, isActive, 10000);
 
     return res.json({
       success: true,
@@ -1015,16 +1059,31 @@ export async function updateStaffStatus(req: AuthenticatedRequest, res: Response
  */
 export async function assignStaffBatches(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
     const { batchIds = [], assignments } = req.body;
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
     });
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Staff member not found' });
     }
+
+    const targetInstituteId = staff.instituteId;
 
     // Determine all batch IDs involved
     let allBatchIds = Array.isArray(batchIds) ? [...batchIds] : [];
@@ -1036,10 +1095,10 @@ export async function assignStaffBatches(req: AuthenticatedRequest, res: Respons
       }
     }
 
-    // Verify all batches belong to this institute
+    // Verify all batches belong to this trainer's institute
     if (allBatchIds.length > 0) {
       const batches = await prisma.batch.findMany({
-        where: { id: { in: allBatchIds }, instituteId },
+        where: { id: { in: allBatchIds }, instituteId: targetInstituteId },
         include: { batchSubjects: true },
       });
 
@@ -1106,7 +1165,7 @@ export async function assignStaffBatches(req: AuthenticatedRequest, res: Respons
 
       await tx.auditLog.create({
         data: {
-          instituteId,
+          instituteId: targetInstituteId,
           userId: req.user?.userId || null,
           action: 'STAFF_BATCHES_ASSIGNED',
           entityType: 'StaffProfile',
@@ -1131,11 +1190,24 @@ export async function assignStaffBatches(req: AuthenticatedRequest, res: Respons
  */
 export async function resetStaffPassword(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
       include: { user: true },
     });
 
@@ -1154,6 +1226,8 @@ export async function resetStaffPassword(req: AuthenticatedRequest, res: Respons
         error: parse.error.errors[0]?.message || 'Validation failed',
       });
     }
+
+    const targetInstituteId = staff.instituteId;
 
     const newPassword =
       parse.data.password?.trim() ||
@@ -1184,7 +1258,7 @@ export async function resetStaffPassword(req: AuthenticatedRequest, res: Respons
       }),
       prisma.auditLog.create({
         data: {
-          instituteId,
+          instituteId: targetInstituteId,
           userId: req.user?.userId || null,
           action: 'STAFF_PASSWORD_RESET',
           entityType: 'StaffProfile',
@@ -1195,7 +1269,7 @@ export async function resetStaffPassword(req: AuthenticatedRequest, res: Respons
     ]);
 
     const institute = await prisma.institute.findUnique({
-      where: { id: instituteId },
+      where: { id: targetInstituteId },
       select: { id: true, code: true, name: true },
     });
 
@@ -1220,12 +1294,10 @@ export async function resetStaffPassword(req: AuthenticatedRequest, res: Respons
  */
 export async function uploadStaffPhoto(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     let instituteId = req.instituteId;
-    if (req.user?.role === 'SUPER_ADMIN' && !instituteId && req.query.instituteId) {
+    if (isSuperAdmin && !instituteId && req.query.instituteId) {
       instituteId = req.query.instituteId as string;
-    }
-    if (!instituteId) {
-      return res.status(403).json({ success: false, error: 'Institute context required' });
     }
     const { id } = req.params;
 
@@ -1233,17 +1305,37 @@ export async function uploadStaffPhoto(req: AuthenticatedRequest, res: Response)
       return res.status(400).json({ success: false, error: 'No image file uploaded' });
     }
 
-    const relativeKey = getRelativeStorageKey(instituteId, req.file.filename);
-
     if (id && id !== 'upload' && id !== 'upload-photo') {
+      const where: any = { id };
+      if (!isSuperAdmin) {
+        if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+          where.instituteId = { in: (req as any).assignedBranchIds };
+        } else {
+          if (!instituteId) {
+            return res.status(400).json({ success: false, error: 'Institute context required' });
+          }
+          where.instituteId = instituteId;
+        }
+      }
+
       const staff = await prisma.staffProfile.findFirst({
-        where: { id, instituteId },
+        where,
       });
 
       if (!staff) {
         return res.status(404).json({ success: false, error: 'Staff member not found' });
       }
 
+      instituteId = staff.instituteId;
+    }
+
+    if (!instituteId) {
+      return res.status(403).json({ success: false, error: 'Institute context required' });
+    }
+
+    const relativeKey = getRelativeStorageKey(instituteId, req.file.filename);
+
+    if (id && id !== 'upload' && id !== 'upload-photo') {
       await prisma.staffProfile.update({
         where: { id },
         data: { avatarUrl: relativeKey },
@@ -1343,6 +1435,7 @@ export async function getStaffPhoto(req: Request, res: Response) {
  */
 export async function addStaffQualification(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
 
@@ -1354,8 +1447,20 @@ export async function addStaffQualification(req: AuthenticatedRequest, res: Resp
       });
     }
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
     });
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Staff member not found' });
@@ -1383,6 +1488,7 @@ export async function addStaffQualification(req: AuthenticatedRequest, res: Resp
  */
 export async function updateStaffQualification(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, qid } = req.params;
 
@@ -1394,8 +1500,20 @@ export async function updateStaffQualification(req: AuthenticatedRequest, res: R
       });
     }
 
+    const qualWhere: any = { id: qid, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        qualWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        qualWhere.staffProfile = { instituteId };
+      }
+    }
+
     const qual = await prisma.staffQualification.findFirst({
-      where: { id: qid, staffProfileId: id, staffProfile: { instituteId } },
+      where: qualWhere,
     });
     if (!qual) {
       return res.status(404).json({ success: false, error: 'Qualification record not found' });
@@ -1421,11 +1539,24 @@ export async function updateStaffQualification(req: AuthenticatedRequest, res: R
  */
 export async function deleteStaffQualification(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, qid } = req.params;
 
+    const qualWhere: any = { id: qid, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        qualWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        qualWhere.staffProfile = { instituteId };
+      }
+    }
+
     const qual = await prisma.staffQualification.findFirst({
-      where: { id: qid, staffProfileId: id, staffProfile: { instituteId } },
+      where: qualWhere,
     });
     if (!qual) {
       return res.status(404).json({ success: false, error: 'Qualification record not found' });
@@ -1447,6 +1578,7 @@ export async function deleteStaffQualification(req: AuthenticatedRequest, res: R
  */
 export async function addStaffExperience(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id } = req.params;
 
@@ -1458,8 +1590,20 @@ export async function addStaffExperience(req: AuthenticatedRequest, res: Respons
       });
     }
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
     });
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Staff member not found' });
@@ -1487,6 +1631,7 @@ export async function addStaffExperience(req: AuthenticatedRequest, res: Respons
  */
 export async function updateStaffExperience(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, eid } = req.params;
 
@@ -1498,8 +1643,20 @@ export async function updateStaffExperience(req: AuthenticatedRequest, res: Resp
       });
     }
 
+    const expWhere: any = { id: eid, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        expWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        expWhere.staffProfile = { instituteId };
+      }
+    }
+
     const exp = await prisma.staffExperience.findFirst({
-      where: { id: eid, staffProfileId: id, staffProfile: { instituteId } },
+      where: expWhere,
     });
     if (!exp) {
       return res.status(404).json({ success: false, error: 'Experience record not found' });
@@ -1525,11 +1682,24 @@ export async function updateStaffExperience(req: AuthenticatedRequest, res: Resp
  */
 export async function deleteStaffExperience(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, eid } = req.params;
 
+    const expWhere: any = { id: eid, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        expWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        expWhere.staffProfile = { instituteId };
+      }
+    }
+
     const exp = await prisma.staffExperience.findFirst({
-      where: { id: eid, staffProfileId: id, staffProfile: { instituteId } },
+      where: expWhere,
     });
     if (!exp) {
       return res.status(404).json({ success: false, error: 'Experience record not found' });
@@ -1551,34 +1721,45 @@ export async function deleteStaffExperience(req: AuthenticatedRequest, res: Resp
  */
 export async function uploadStaffDocument(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
-    if (!instituteId) {
-      return res.status(403).json({ success: false, error: 'Institute context required' });
-    }
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    let instituteId = req.instituteId;
     const { id } = req.params;
 
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'No document file uploaded' });
     }
 
+    const where: any = { id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        where.instituteId = { in: (req as any).assignedBranchIds };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        where.instituteId = instituteId;
+      }
+    }
+
     const staff = await prisma.staffProfile.findFirst({
-      where: { id, instituteId },
+      where,
     });
     if (!staff) {
       return res.status(404).json({ success: false, error: 'Staff member not found' });
     }
 
+    const targetInstituteId = staff.instituteId;
     const documentType = req.body.documentType?.trim() || 'OTHER';
     const displayName = req.body.displayName?.trim() || req.file.originalname;
     const notes = req.body.notes?.trim() || null;
     const expiryDate = req.body.expiryDate ? new Date(req.body.expiryDate) : null;
 
-    const relativeKey = getRelativeStorageKey(instituteId, req.file.filename);
+    const relativeKey = getRelativeStorageKey(targetInstituteId, req.file.filename);
 
     const doc = await prisma.staffDocument.create({
       data: {
         staffProfileId: id,
-        instituteId,
+        instituteId: targetInstituteId,
         documentType,
         displayName,
         fileUrl: relativeKey,
@@ -1606,11 +1787,24 @@ export async function uploadStaffDocument(req: AuthenticatedRequest, res: Respon
  */
 export async function downloadStaffDocument(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, docId } = req.params;
 
+    const docWhere: any = { id: docId, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        docWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        docWhere.instituteId = instituteId;
+      }
+    }
+
     const doc = await prisma.staffDocument.findFirst({
-      where: { id: docId, staffProfileId: id, instituteId },
+      where: docWhere,
       include: { staffProfile: { select: { userId: true } } },
     });
 
@@ -1641,11 +1835,24 @@ export async function downloadStaffDocument(req: AuthenticatedRequest, res: Resp
  */
 export async function deleteStaffDocument(req: AuthenticatedRequest, res: Response) {
   try {
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
     const instituteId = req.instituteId;
     const { id, docId } = req.params;
 
+    const docWhere: any = { id: docId, staffProfileId: id };
+    if (!isSuperAdmin) {
+      if (req.user?.role === 'FRANCHISE_OWNER' && (req as any).assignedBranchIds?.length) {
+        docWhere.staffProfile = { instituteId: { in: (req as any).assignedBranchIds } };
+      } else {
+        if (!instituteId) {
+          return res.status(400).json({ success: false, error: 'Institute context required' });
+        }
+        docWhere.instituteId = instituteId;
+      }
+    }
+
     const doc = await prisma.staffDocument.findFirst({
-      where: { id: docId, staffProfileId: id, instituteId },
+      where: docWhere,
       include: { staffProfile: { select: { userId: true } } },
     });
 
