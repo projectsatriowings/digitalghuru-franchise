@@ -186,7 +186,7 @@ export async function apiFetch<T = any>(endpoint: string, options: ApiFetchOptio
       console.warn(`[apiFetch] Warning: Invoking ${endpoint} without an authorization token in localStorage.`);
     }
 
-    if (instituteId) {
+    if (!headers['x-institute-id'] && instituteId) {
       headers['x-institute-id'] = instituteId;
     }
 

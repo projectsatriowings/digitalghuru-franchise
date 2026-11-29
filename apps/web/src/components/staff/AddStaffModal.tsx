@@ -25,6 +25,8 @@ import {
   AlertTriangle,
   RefreshCw,
   Building,
+  Building2,
+  MapPin,
   Camera,
   Upload,
   BookOpen,
@@ -45,6 +47,19 @@ interface AddStaffModalProps {
   ) => void;
   batches?: Batch[];
   activeInstituteCode?: string;
+  isSuperAdmin?: boolean;
+  franchises?: Array<{
+    id: string;
+    name: string;
+    code: string;
+    branches?: Array<{
+      id: string;
+      code: string;
+      name: string;
+      city?: string;
+      status?: string;
+    }>;
+  }>;
 }
 
 function formatUserFriendlyError(rawError?: string | null): string {
@@ -80,9 +95,24 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   onSuccess,
   batches,
   activeInstituteCode,
+  isSuperAdmin = false,
+  franchises = [],
 }) => {
   useBodyScrollLock(isOpen);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Super Admin Center & Campus Branch Allocation
+  const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('');
+  const [selectedBranchId, setSelectedBranchId] = useState<string>('');
+  const [availableBranches, setAvailableBranches] = useState<
+    Array<{
+      id: string;
+      code: string;
+      name: string;
+      city?: string;
+      status?: string;
+    }>
+  >([]);
 
   // Batches state for course-wise trainer assignment
   const [availableBatches, setAvailableBatches] = useState<Batch[]>(batches || []);
@@ -92,7 +122,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   useEffect(() => {
     if (batches && batches.length > 0) {
       setAvailableBatches(batches);
-    } else if (isOpen) {
+    } else if (isOpen && !isSuperAdmin) {
       apiFetch('/academics/batches')
         .then((res) => {
           if (res.success && res.data?.batches) {
@@ -101,7 +131,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
         })
         .catch(console.warn);
     }
-  }, [isOpen, batches]);
+  }, [isOpen, batches, isSuperAdmin]);
 
   // Distinct courses for course-wise batch selection
   const coursesInBatches = useMemo(() => {
@@ -148,18 +178,83 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Auto-generate employee code on modal open
-  const fetchNextCode = async () => {
+  // Franchise & Branch handlers for Super Admin
+  const handleFranchiseChange = (franchiseId: string) => {
+    setSelectedFranchiseId(franchiseId);
+    setSelectedBranchId('');
+    setEmployeeCode('');
+    setError(null);
+    if (!franchiseId) {
+      setAvailableBranches([]);
+      return;
+    }
+    const found = franchises?.find((f) => f.id === franchiseId);
+    if (found && Array.isArray(found.branches)) {
+      setAvailableBranches(found.branches);
+    } else {
+      setAvailableBranches([]);
+    }
+  };
+
+  const handleBranchChange = async (branchId: string) => {
+    setSelectedBranchId(branchId);
+    setError(null);
+    if (!branchId) {
+      setEmployeeCode('');
+      return;
+    }
+    const branch = availableBranches.find((b) => b.id === branchId);
+    if (branch) {
+      // Auto-generate employee code for the selected branch
+      try {
+        const res = await apiFetch(`/staff/next-code?instituteId=${encodeURIComponent(branchId)}`, {
+          headers: { 'x-institute-id': branchId },
+        });
+        const code = res.data?.employeeCode || res.data?.nextCode;
+        if (res.success && code) {
+          setEmployeeCode(code);
+        } else if (branch.code) {
+          setEmployeeCode(`${branch.code}-EMP-001`);
+        }
+      } catch {
+        if (branch.code) {
+          setEmployeeCode(`${branch.code}-EMP-001`);
+        }
+      }
+
+      // Load batches for this campus branch
+      try {
+        const res = await apiFetch(`/academics/batches?instituteId=${encodeURIComponent(branchId)}`, {
+          headers: { 'x-institute-id': branchId },
+        });
+        if (res.success && res.data?.batches) {
+          setAvailableBatches(res.data.batches);
+        } else {
+          setAvailableBatches([]);
+        }
+      } catch {
+        setAvailableBatches([]);
+      }
+    }
+  };
+
+  // Auto-generate employee code
+  const fetchNextCode = async (overrideBranchId?: string) => {
     try {
-      const res = await apiFetch('/staff/next-code');
+      const targetId = overrideBranchId || (isSuperAdmin ? selectedBranchId : undefined);
+      const endpoint = targetId ? `/staff/next-code?instituteId=${encodeURIComponent(targetId)}` : '/staff/next-code';
+      const headers: Record<string, string> = {};
+      if (targetId) headers['x-institute-id'] = targetId;
+      const res = await apiFetch(endpoint, { headers });
       const code = res.data?.employeeCode || res.data?.nextCode;
       if (res.success && code) {
         setEmployeeCode(code);
       }
     } catch (e) {
       // Fallback
-      if (activeInstituteCode) {
-        setEmployeeCode(`${activeInstituteCode}-EMP-001`);
+      const branchCode = availableBranches.find((b) => b.id === (overrideBranchId || selectedBranchId))?.code || activeInstituteCode;
+      if (branchCode) {
+        setEmployeeCode(`${branchCode}-EMP-001`);
       }
     }
   };
@@ -176,6 +271,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     if (isOpen) {
       setStep(1);
       setError(null);
+      setSelectedFranchiseId('');
+      setSelectedBranchId('');
+      setAvailableBranches([]);
       setFullName('');
       setPhone('');
       setPersonalEmail('');
@@ -195,7 +293,9 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
       setExperienceYears('');
       setLoginEmail('');
       setPassword(generateStrongPassword());
-      fetchNextCode();
+      if (!isSuperAdmin) {
+        fetchNextCode();
+      }
     }
   }, [isOpen]);
 
@@ -225,6 +325,16 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
   // Sync login email from name/institute when step 1 progresses
   const handleProceedFromStep1 = () => {
+    if (isSuperAdmin) {
+      if (!selectedFranchiseId) {
+        setError('Please select a Franchise Center');
+        return;
+      }
+      if (!selectedBranchId) {
+        setError('Please select a Campus Branch');
+        return;
+      }
+    }
     if (!fullName.trim()) {
       setError('Trainer full name is required');
       return;
@@ -254,9 +364,10 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     setError(null);
     if (!loginEmail) {
       const cleanName = fullName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const domain = activeInstituteCode
-        ? `${activeInstituteCode.toLowerCase()}.edu`
-        : 'digitalghuru.internal';
+      const selectedBranch = availableBranches.find((b) => b.id === selectedBranchId);
+      const domain = isSuperAdmin
+        ? (selectedBranch?.code ? `${selectedBranch.code.toLowerCase()}.edu` : 'digitalghuru.edu')
+        : (activeInstituteCode ? `${activeInstituteCode.toLowerCase()}.edu` : 'digitalghuru.internal');
       setLoginEmail(`${cleanName}@${domain}`);
     }
     setStep(2);
@@ -298,10 +409,15 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, step, fullName, designation, loginEmail, password, phone, personalEmail]);
+  }, [isOpen, step, fullName, designation, loginEmail, password, phone, personalEmail, selectedFranchiseId, selectedBranchId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSuperAdmin && (!selectedFranchiseId || !selectedBranchId)) {
+      setError('Franchise Center and Campus Branch are mandatory for trainer creation');
+      return;
+    }
+
     if (!fullName.trim() || !designation.trim() || !loginEmail.trim() || !password.trim()) {
       setError('Please fill in all mandatory fields');
       return;
@@ -344,10 +460,18 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
         try {
           const photoFormData = new FormData();
           photoFormData.append('photo', photoFile);
-          const upRes = await apiFetch('/staff/upload-photo', {
-            method: 'POST',
-            body: photoFormData,
-          });
+          const uploadHeaders: Record<string, string> = {};
+          if (isSuperAdmin && selectedBranchId) {
+            uploadHeaders['x-institute-id'] = selectedBranchId;
+          }
+          const upRes = await apiFetch(
+            isSuperAdmin && selectedBranchId ? `/staff/upload-photo?instituteId=${selectedBranchId}` : '/staff/upload-photo',
+            {
+              method: 'POST',
+              body: photoFormData,
+              headers: uploadHeaders,
+            }
+          );
           if (upRes.success && (upRes.data?.photoStorageKey || upRes.data?.key)) {
             uploadedPhotoKey = upRes.data.photoStorageKey || upRes.data.key;
           }
@@ -357,7 +481,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
       }
 
       // 2. Submit staff creation payload
-      const payload = {
+      const payload: any = {
         fullName: fullName.trim(),
         email: loginEmail.trim().toLowerCase(),
         phone: phone.trim() || null,
@@ -381,23 +505,48 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
         workLocation: workLocation.trim() || null,
       };
 
+      if (isSuperAdmin) {
+        payload.franchiseId = selectedFranchiseId;
+        payload.instituteId = selectedBranchId;
+      }
+
+      const reqHeaders: Record<string, string> = {};
+      if (isSuperAdmin && selectedBranchId) {
+        reqHeaders['x-institute-id'] = selectedBranchId;
+      }
+
       const res = await apiFetch('/staff', {
         method: 'POST',
+        headers: reqHeaders,
         body: JSON.stringify(payload),
       });
 
       const staffObj = res.data?.staff;
       const staffId = staffObj?.id || res.data?.staffId;
       if (res.success && (staffObj || staffId)) {
+        const selectedBranch = availableBranches.find((b) => b.id === selectedBranchId);
+        const selectedFranchise = franchises?.find((f) => f.id === selectedFranchiseId);
+
         const createdStaff: StaffMember = staffObj || {
           id: staffId,
-          instituteId: res.data?.institute?.id || '',
+          instituteId: res.data?.institute?.id || selectedBranchId || '',
           userId: res.data?.user?.id || '',
           employeeCode: res.data?.employeeCode || employeeCode,
           designation,
           qualification: qualificationDegree || null,
           avatarUrl: uploadedPhotoKey,
           createdAt: new Date().toISOString(),
+          institute: res.data?.institute || (selectedBranch ? {
+            id: selectedBranch.id,
+            name: selectedBranch.name,
+            code: selectedBranch.code,
+            franchiseId: selectedFranchiseId,
+            franchise: selectedFranchise ? {
+              id: selectedFranchise.id,
+              name: selectedFranchise.name,
+              code: selectedFranchise.code,
+            } : undefined,
+          } : undefined),
           user: res.data?.user || {
             id: res.data?.user?.id || '',
             fullName,
@@ -418,6 +567,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           try {
             await apiFetch(`/staff/${createdStaff.id}/qualifications`, {
               method: 'POST',
+              headers: reqHeaders,
               body: JSON.stringify({
                 degree: qualificationDegree.trim(),
                 fieldOfStudy: qualificationField.trim() || null,
@@ -434,6 +584,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           try {
             await apiFetch(`/staff/${createdStaff.id}/experiences`, {
               method: 'POST',
+              headers: reqHeaders,
               body: JSON.stringify({
                 institution: 'Previous Institute',
                 designation: designation.trim(),
@@ -450,6 +601,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           try {
             await apiFetch(`/staff/${createdStaff.id}/assignments`, {
               method: 'POST',
+              headers: reqHeaders,
               body: JSON.stringify({ batchIds: selectedBatchIds }),
             });
           } catch (assignErr) {
@@ -467,7 +619,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           email: createdStaff.user.email || loginEmail,
           permanentPassword: resolvedPassword,
           employeeCode: createdStaff.employeeCode || employeeCode,
-          instituteCode: activeInstituteCode,
+          instituteCode: isSuperAdmin ? selectedBranch?.code : activeInstituteCode,
         });
 
         onClose();
@@ -562,6 +714,68 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
         {/* Step 1: Basic Identity & Photograph */}
         {step === 1 && (
           <div className="space-y-4">
+            {/* Super Admin Center & Campus Branch Allocation */}
+            {isSuperAdmin && (
+              <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200/90 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-[#006FFF]" />
+                  <span className="text-xs font-bold text-[#0F172A]">
+                    Franchise Center & Campus Branch Allocation *
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#334155] mb-1">
+                      Franchise Center *
+                    </label>
+                    <select
+                      value={selectedFranchiseId}
+                      onChange={(e) => handleFranchiseChange(e.target.value)}
+                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#0F172A] font-medium focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 cursor-pointer"
+                    >
+                      <option value="">-- Select Franchise Center --</option>
+                      {franchises?.map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name} ({f.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#334155] mb-1">
+                      Campus Branch *
+                    </label>
+                    <select
+                      value={selectedBranchId}
+                      onChange={(e) => handleBranchChange(e.target.value)}
+                      disabled={!selectedFranchiseId}
+                      className="w-full bg-white border border-[#CBD5E1] rounded-xl px-3 py-2 text-xs text-[#0F172A] font-medium focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 disabled:bg-gray-100 disabled:text-gray-400 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      <option value="">
+                        {!selectedFranchiseId
+                          ? '-- Select Franchise First --'
+                          : availableBranches.length === 0
+                          ? '-- No Branches Available --'
+                          : '-- Select Campus Branch --'}
+                      </option>
+                      {availableBranches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.code})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                {selectedBranchId && (
+                  <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 font-semibold pt-0.5">
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>Allocating to: {availableBranches.find((b) => b.id === selectedBranchId)?.name}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Staff Photograph Upload Card */}
             <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E2E8F0] flex flex-col sm:flex-row items-center gap-4">
               <div className="relative shrink-0">
@@ -770,7 +984,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   </label>
                   <button
                     type="button"
-                    onClick={fetchNextCode}
+                    onClick={() => fetchNextCode()}
                     className="text-[11px] font-semibold text-[#94A3B8] hover:text-[#006FFF] flex items-center gap-1"
                   >
                     <RefreshCw className="w-3 h-3" /> Regenerate
@@ -1024,6 +1238,22 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <span className="text-[#94A3B8]">Type:</span>{' '}
                   <span className="font-semibold text-[#0F172A]">{employmentType.replace('_', ' ')}</span>
                 </div>
+                {isSuperAdmin && (
+                  <>
+                    <div>
+                      <span className="text-[#94A3B8]">Franchise:</span>{' '}
+                      <span className="font-semibold text-[#0F172A]">
+                        {franchises?.find((f) => f.id === selectedFranchiseId)?.name || 'N/A'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[#94A3B8]">Campus:</span>{' '}
+                      <span className="font-semibold text-[#0F172A]">
+                        {availableBranches.find((b) => b.id === selectedBranchId)?.name || 'N/A'}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 

@@ -26,6 +26,7 @@ import {
   Lock,
   RefreshCw,
   Building2,
+  MapPin,
   BookOpen,
   GraduationCap,
   User,
@@ -45,12 +46,28 @@ export const StaffManagement: React.FC = () => {
     setConfirmModal({ isOpen: true, title: opts.title, message: opts.message, variant: opts.variant || 'danger', confirmLabel: opts.confirmLabel || 'Confirm', loading: false, onConfirm: opts.onConfirm });
   };
   const closeConfirm = () => setConfirmModal((m) => ({ ...m, isOpen: false, loading: false }));
-  const { activeInstitute } = useAuth();
+  const { user, activeInstitute } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const toast = useToast();
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [franchises, setFranchises] = useState<
+    Array<{
+      id: string;
+      name: string;
+      code: string;
+      branches?: Array<{
+        id: string;
+        code: string;
+        name: string;
+        city?: string;
+        status?: string;
+      }>;
+    }>
+  >([]);
+  const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
   const [openMenuStaffId, setOpenMenuStaffId] = useState<string | null>(null);
 
   // Close 3-dots action menu on outside click
@@ -147,11 +164,28 @@ export const StaffManagement: React.FC = () => {
     }
   };
 
-  const fetchStaff = async (queryText: string) => {
+  // Load franchises list for Super Admin central filter
+  useEffect(() => {
+    if (isSuperAdmin) {
+      apiFetch('/franchises')
+        .then((res: any) => {
+          if (res.success && Array.isArray(res.data?.franchises)) {
+            setFranchises(res.data.franchises);
+          }
+        })
+        .catch((err: any) => console.error('Failed to load franchises for trainer filter:', err));
+    }
+  }, [isSuperAdmin]);
+
+  const fetchStaff = async (queryText: string, franchiseIdFilter = selectedFranchiseId) => {
     const seq = ++searchSeq.current;
     try {
       setSearching(true);
-      const res = await apiFetch(`/staff?search=${encodeURIComponent(queryText.trim())}`);
+      let endpoint = `/staff?search=${encodeURIComponent(queryText.trim())}`;
+      if (isSuperAdmin && franchiseIdFilter && franchiseIdFilter !== 'ALL') {
+        endpoint += `&franchiseId=${encodeURIComponent(franchiseIdFilter)}`;
+      }
+      const res = await apiFetch(endpoint);
       if (seq === searchSeq.current && res.success) {
         setStaff(res.data?.staff || []);
       }
@@ -166,23 +200,27 @@ export const StaffManagement: React.FC = () => {
   };
 
   const fetchData = async () => {
-    await loadBatches();
-    await fetchStaff(search);
+    if (!isSuperAdmin) {
+      await loadBatches();
+    }
+    await fetchStaff(search, selectedFranchiseId);
   };
 
   useEffect(() => {
     setSelectedStaff(null);
     setLoading(true);
-    loadBatches();
-    fetchStaff(search);
-  }, [activeInstitute?.id]);
+    if (!isSuperAdmin) {
+      loadBatches();
+    }
+    fetchStaff(search, selectedFranchiseId);
+  }, [activeInstitute?.id, isSuperAdmin]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchStaff(search);
+      fetchStaff(search, selectedFranchiseId);
     }, 350);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, selectedFranchiseId]);
 
   const handleOpenAssignmentModal = (item: StaffMember) => {
     setViewingStaffAssignments(item);
@@ -441,14 +479,25 @@ export const StaffManagement: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0F172A]">Trainer Management</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl font-extrabold text-[#0F172A]">
+              {isSuperAdmin ? 'Central Trainer Directory' : 'Trainer Management'}
+            </h1>
+            {isSuperAdmin && (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#006FFF] border border-blue-200">
+                HQ Central Directory
+              </span>
+            )}
+          </div>
           <p className="text-sm text-[#64748B] mt-1">
-            Manage trainers, trainer profiles, and login credentials
+            {isSuperAdmin
+              ? 'Centrally view and monitor trainers across all franchise centers and campus branches.'
+              : 'Manage trainers, trainer profiles, and login credentials'}
           </p>
         </div>
         <button
           onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 bg-[#006FFF] hover:bg-[#0058D4] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-[#006FFF]/20 transition-all self-start"
+          className="inline-flex items-center gap-2 bg-[#006FFF] hover:bg-[#0058D4] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-[#006FFF]/20 transition-all self-start cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Add New Trainer
         </button>
@@ -456,27 +505,56 @@ export const StaffManagement: React.FC = () => {
 
       {/* Directory Table */}
       <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div className="w-full sm:w-80 relative">
-            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, email, code..."
-              className="w-full bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl pl-10 pr-9 py-2 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
-            />
-            {searching && (
-              <div className="absolute right-3 top-3">
-                <div className="w-3.5 h-3.5 border-2 border-[#006FFF] border-t-transparent rounded-full animate-spin"></div>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+            <div className="w-full sm:w-80 relative">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={isSuperAdmin ? "Search by name, email, code, franchise..." : "Search by name, email, code..."}
+                className="w-full bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl pl-10 pr-9 py-2 text-xs text-[#0F172A] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+              />
+              {searching && (
+                <div className="absolute right-3 top-3">
+                  <div className="w-3.5 h-3.5 border-2 border-[#006FFF] border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              )}
+            </div>
+
+            {isSuperAdmin && (
+              <div className="w-full sm:w-64">
+                <select
+                  value={selectedFranchiseId}
+                  onChange={(e) => setSelectedFranchiseId(e.target.value)}
+                  className="w-full bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] font-medium focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 cursor-pointer"
+                  title="Filter by Franchise"
+                >
+                  <option value="ALL">All Franchises ({franchises.length})</option>
+                  {franchises.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.code})
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
           </div>
-          <div className="text-xs text-[#64748B] font-medium hidden sm:block">
-            Institute Code:{' '}
-            <span className="font-mono font-bold text-[#006FFF] bg-[#F8FAFC] px-2 py-0.5 rounded border border-[#E2E8F0]">
-              {activeInstitute?.code || 'INST-001'}
-            </span>
+
+          <div className="text-xs text-[#64748B] font-medium hidden sm:flex items-center gap-2">
+            {isSuperAdmin ? (
+              <span className="font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
+                Showing <strong className="text-[#006FFF] font-bold">{staff.length}</strong> Trainers
+              </span>
+            ) : (
+              <>
+                Institute Code:{' '}
+                <span className="font-mono font-bold text-[#006FFF] bg-[#F8FAFC] px-2 py-0.5 rounded border border-[#E2E8F0]">
+                  {activeInstitute?.code || 'INST-001'}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
@@ -486,6 +564,9 @@ export const StaffManagement: React.FC = () => {
               <tr className="border-b border-[#E2E8F0] text-[#64748B] bg-[#F8FAFC] uppercase tracking-wider">
                 <th className="py-3 px-4 font-bold">Trainer</th>
                 <th className="py-3 px-4 font-bold">Employee Code</th>
+                {isSuperAdmin && (
+                  <th className="py-3 px-4 font-bold">Franchise &amp; Branch</th>
+                )}
                 <th className="py-3 px-4 font-bold">Designation</th>
                 <th className="py-3 px-4 font-bold">Batches Assigned</th>
                 <th className="py-3 px-4 font-bold">Status</th>
@@ -495,13 +576,13 @@ export const StaffManagement: React.FC = () => {
             <tbody className="divide-y divide-[#EFEBE9]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-[#64748B]">
                     Loading trainer directory...
                   </td>
                 </tr>
               ) : staff.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={isSuperAdmin ? 7 : 6} className="py-8 text-center text-[#64748B]">
                     No trainers found.
                   </td>
                 </tr>
@@ -546,6 +627,29 @@ export const StaffManagement: React.FC = () => {
                         '—'
                       )}
                     </td>
+                    {isSuperAdmin && (
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col gap-0.5">
+                          <div className="flex items-center gap-1.5 font-bold text-[#0F172A]">
+                            <Building2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                            <span className="truncate max-w-[180px]">
+                              {item.institute?.franchise?.name || 'Central / Headquarters'}
+                            </span>
+                            {item.institute?.franchise?.code && (
+                              <span className="text-[10px] font-mono text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-200">
+                                {item.institute.franchise.code}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[11px] text-[#64748B]">
+                            <MapPin className="w-3 h-3 text-[#94A3B8] shrink-0" />
+                            <span className="truncate max-w-[180px]">
+                              {item.institute?.name || 'Main Campus'}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                    )}
                     <td className="py-3.5 px-4 text-[#0F172A] font-medium">
                       <div>{item.designation}</div>
                       {item.department && item.department !== 'General' && (
@@ -705,6 +809,8 @@ export const StaffManagement: React.FC = () => {
         onClose={() => setShowAddModal(false)}
         batches={batches}
         activeInstituteCode={activeInstitute?.code}
+        isSuperAdmin={isSuperAdmin}
+        franchises={franchises}
         onSuccess={(newStaff, creds) => {
           setShowAddModal(false);
           setCreatedStaffId(newStaff.id);

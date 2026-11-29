@@ -236,6 +236,17 @@ export interface StaffMember {
   createdAt: string;
   updatedAt?: string;
   user: User;
+  institute?: {
+    id: string;
+    name: string;
+    code: string;
+    franchiseId?: string | null;
+    franchise?: {
+      id: string;
+      name: string;
+      code: string;
+    } | null;
+  } | null;
 
   // Personal Info
   dob?: string | null;

@@ -915,6 +915,33 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                   </span>
                 )}
               </div>
+
+              {(staff.institute?.franchise?.name || staff.institute?.name) && (
+                <div className="text-xs flex flex-wrap items-center gap-2 pt-1.5">
+                  {staff.institute?.franchise?.name && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300">
+                      <Building className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Franchise: <strong>{staff.institute.franchise.name}</strong></span>
+                      {staff.institute.franchise.code && (
+                        <span className="font-mono text-[10px] text-amber-700 bg-amber-100/70 px-1 py-0.2 rounded">
+                          {staff.institute.franchise.code}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  {staff.institute?.name && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-900 border border-blue-200">
+                      <MapPin className="w-3.5 h-3.5 text-[#006FFF]" />
+                      <span>Branch: <strong>{staff.institute.name}</strong></span>
+                      {staff.institute.code && (
+                        <span className="font-mono text-[10px] text-blue-700 bg-blue-100/70 px-1 py-0.2 rounded">
+                          {staff.institute.code}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1019,6 +1046,45 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                 </span>
               </div>
             </div>
+
+            {/* Franchise & Campus Identification */}
+            {(staff.institute?.franchise?.name || staff.institute?.name) && (
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600 shrink-0">
+                    <Building className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-[#94A3B8] font-bold uppercase tracking-wider">Assigned Franchise Center</div>
+                    <div className="text-sm font-extrabold text-[#0F172A] flex items-center gap-2">
+                      <span>{staff.institute?.franchise?.name || 'Central / Headquarters'}</span>
+                      {staff.institute?.franchise?.code && (
+                        <span className="font-mono text-[10px] font-bold text-amber-800 bg-amber-100/80 border border-amber-200 px-1.5 py-0.5 rounded">
+                          {staff.institute.franchise.code}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3 border-t sm:border-t-0 sm:border-l border-[#E2E8F0] pt-3 sm:pt-0 sm:pl-6">
+                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#006FFF] shrink-0">
+                    <MapPin className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-[#94A3B8] font-bold uppercase tracking-wider">Campus Branch</div>
+                    <div className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
+                      <span>{staff.institute?.name || 'Main Campus'}</span>
+                      {staff.institute?.code && (
+                        <span className="font-mono text-[10px] font-bold text-blue-800 bg-blue-100/80 border border-blue-200 px-1.5 py-0.5 rounded">
+                          {staff.institute.code}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Current Teaching Assignments Snippet */}
             <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
@@ -2055,6 +2121,20 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                   <span className="text-[#94A3B8] text-[11px] block">Length of Service</span>
                   <span className="font-semibold text-[#0F172A] mt-0.5 block">
                     {calculateLengthOfService(staff.joiningDate)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#94A3B8] text-[11px] block">Franchise Center</span>
+                  <span className="font-semibold text-[#0F172A] mt-0.5 block">
+                    {staff.institute?.franchise?.name || 'Central / Headquarters'}
+                    {staff.institute?.franchise?.code && ` (${staff.institute.franchise.code})`}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#94A3B8] text-[11px] block">Campus Branch</span>
+                  <span className="font-semibold text-[#0F172A] mt-0.5 block">
+                    {staff.institute?.name || staff.workLocation || 'Main Campus'}
+                    {staff.institute?.code && ` (${staff.institute.code})`}
                   </span>
                 </div>
               </div>

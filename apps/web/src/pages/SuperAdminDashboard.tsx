@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../services/api';
 import {
   Building2,
+  Users,
   BookOpen,
   ArrowRight,
   TrendingUp,
@@ -118,7 +119,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
       </div>
 
       {/* Primary Action Modules Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Franchise Operations Card */}
         <div
           onClick={() => onNavigateTab?.('franchise_management')}
@@ -211,6 +212,49 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
             </div>
             <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-colors">
               Manage Catalog &rarr;
+            </span>
+          </div>
+        </div>
+
+        {/* Central Trainer Directory Card */}
+        <div
+          onClick={() => onNavigateTab?.('staff')}
+          className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-sky-800/40 relative overflow-hidden"
+        >
+          <div className="absolute right-0 top-0 -mt-6 -mr-6 w-36 h-36 bg-[#006FFF]/10 rounded-full blur-2xl group-hover:bg-[#006FFF]/20 transition-all pointer-events-none" />
+          <div className="flex items-start justify-between">
+            <div className="w-12 h-12 rounded-2xl bg-sky-400/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
+              <Users className="w-6 h-6" />
+            </div>
+            <div className="flex items-center gap-1 text-xs font-bold text-sky-300 group-hover:translate-x-1 transition-transform">
+              <span>Open Trainer Directory</span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </div>
+
+          <div className="mt-5 space-y-1">
+            <div className="text-xl font-bold text-white flex items-center gap-2.5">
+              Trainer Directory
+            </div>
+            <p className="text-xs text-sky-100/70 leading-relaxed">
+              Centrally monitor trainer directory, view franchise affiliations, and oversee assigned faculty across branches.
+            </p>
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-sky-800/50 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-4">
+              <div>
+                <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Directory Scope</span>
+                <span className="text-sm font-bold text-white">Central HQ</span>
+              </div>
+              <div className="h-6 w-px bg-sky-800/60" />
+              <div>
+                <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Access Mode</span>
+                <span className="text-sm font-bold text-sky-300">Cross-Franchise</span>
+              </div>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 group-hover:bg-[#006FFF] group-hover:text-white transition-colors">
+              View Trainers &rarr;
             </span>
           </div>
         </div>

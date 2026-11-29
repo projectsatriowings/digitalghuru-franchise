@@ -104,6 +104,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <CreditCard className="w-5 h-5 shrink-0 text-[#FEDC32]" /> Monthly Settlements
             </button>
+            <button
+              onClick={() => handleSelect('staff')}
+              className={navItemClass('staff')}
+            >
+              <Users className="w-5 h-5 shrink-0 text-sky-400" /> Trainer Directory
+            </button>
           </>
         )}
 
