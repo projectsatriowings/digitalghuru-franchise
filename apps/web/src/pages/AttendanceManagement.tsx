@@ -37,6 +37,7 @@ export const AttendanceManagement: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [attendanceData, setAttendanceData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [search, setSearch] = useState<string>('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -47,6 +48,11 @@ export const AttendanceManagement: React.FC = () => {
 
   // Active view tab: 'voice' (primary) | 'daily' | 'reports' | 'sms_logs'
   const [viewTab, setViewTab] = useState<'voice' | 'daily' | 'reports' | 'sms_logs'>('voice');
+
+  // Guard refs to prevent redundant fetches and render loops
+  const isFetchingSummaryRef = React.useRef(false);
+  const lastSummaryQueryRef = React.useRef('');
+  const lastLoadedInstRef = React.useRef<string | undefined>(undefined);
 
   // Confirmation & Smart Voice Attendance State
   const [voiceSearching, setVoiceSearching] = useState<boolean>(false);
@@ -91,11 +97,14 @@ export const AttendanceManagement: React.FC = () => {
   // Load batches reliably with institute context
   const loadBatches = useCallback(async () => {
     try {
-      setBatchLoading(true);
+      if (batches.length === 0) {
+        setBatchLoading(true);
+      }
       setBatchError(null);
       const res = await apiFetch('/academics/batches');
       const b: Batch[] = res.data?.batches || [];
       setBatches(b);
+      lastLoadedInstRef.current = activeInstitute?.id;
       if (b.length > 0) {
         setSelectedBatchId((prev) => (prev && b.some((x) => x.id === prev) ? prev : b[0].id));
       } else {
@@ -108,27 +117,46 @@ export const AttendanceManagement: React.FC = () => {
     } finally {
       setBatchLoading(false);
     }
-  }, [activeInstitute?.id]);
+  }, [activeInstitute?.id, batches.length]);
 
   useEffect(() => {
-    loadBatches();
-  }, [loadBatches]);
+    if (activeInstitute?.id !== lastLoadedInstRef.current || batches.length === 0) {
+      loadBatches();
+    }
+  }, [activeInstitute?.id, loadBatches, batches.length]);
 
   const availableSubjects = useMemo(() => {
     const b = batches.find((x) => x.id === selectedBatchId);
     return b?.batchSubjects || [];
   }, [batches, selectedBatchId]);
 
-  // Fetch Attendance Summary
-  const fetchSummary = useCallback(async () => {
+  // Fetch Attendance Summary with deduplication and smooth non-flickering background sync
+  const fetchSummary = useCallback(async (force = false) => {
     if (!selectedBatchId) {
       setAttendanceData({ records: [], counts: { totalStudents: 0, checkedInCount: 0, checkedOutCount: 0, absentCount: 0, lateCount: 0 } });
       setLoading(false);
+      setIsRefreshing(false);
       return;
     }
-    try {
+
+    const queryKey = `${selectedBatchId}_${selectedSubjectId}_${selectedDate}`;
+    if (!force && lastSummaryQueryRef.current === queryKey && attendanceData !== null) {
+      return;
+    }
+
+    if (isFetchingSummaryRef.current) {
+      return;
+    }
+
+    isFetchingSummaryRef.current = true;
+    if (!attendanceData) {
       setLoading(true);
-      setFetchError(null);
+    } else {
+      setIsRefreshing(true);
+    }
+    setFetchError(null);
+
+    try {
       const query = new URLSearchParams({
         batchId: selectedBatchId,
         date: selectedDate,
@@ -136,24 +164,29 @@ export const AttendanceManagement: React.FC = () => {
       });
       const res = await apiFetch(`/attendance/summary?${query.toString()}`);
       setAttendanceData(res.data);
+      lastSummaryQueryRef.current = queryKey;
     } catch (err: any) {
       console.error(err);
       setFetchError(err.message || 'Failed to load batch attendance');
     } finally {
       setLoading(false);
+      setIsRefreshing(false);
+      isFetchingSummaryRef.current = false;
     }
-  }, [selectedBatchId, selectedSubjectId, selectedDate]);
+  }, [selectedBatchId, selectedSubjectId, selectedDate, attendanceData]);
 
   const handleRefreshRoster = useCallback(async () => {
     if (batches.length === 0) {
       await loadBatches();
     }
-    await fetchSummary();
+    await fetchSummary(true);
   }, [batches.length, loadBatches, fetchSummary]);
 
   useEffect(() => {
     if (viewTab === 'daily' || viewTab === 'voice') {
-      fetchSummary();
+      if (selectedBatchId) {
+        fetchSummary();
+      }
     } else if (viewTab === 'sms_logs') {
       apiFetch('/notifications/sms')
         .then((res) => setSmsLogs(res.data?.notifications || []))
@@ -169,7 +202,7 @@ export const AttendanceManagement: React.FC = () => {
         .then((res) => setReportsData(res.data?.events || []))
         .catch(console.error);
     }
-  }, [selectedBatchId, selectedSubjectId, selectedDate, viewTab, reportStartDate, reportEndDate, fetchSummary]);
+  }, [selectedBatchId, selectedSubjectId, selectedDate, viewTab, reportStartDate, reportEndDate]);
 
   // Candidates enrolled in the selected batch
   const enrolledCandidates: EnrolledStudentCandidate[] = useMemo(() => {
@@ -301,7 +334,7 @@ export const AttendanceManagement: React.FC = () => {
         setVoiceResult(null);
 
         // 3. Immediately sync authoritative summary from backend
-        fetchSummary();
+        fetchSummary(true);
       } catch (err: any) {
         console.warn('[Attendance Action Error]', err);
         if (err.data?.alreadyCheckedIn) {
@@ -501,7 +534,7 @@ export const AttendanceManagement: React.FC = () => {
       });
       setFeedback({ type: 'success', message: 'Attendance correction saved successfully' });
       setCorrectionTarget(null);
-      fetchSummary();
+      fetchSummary(true);
     } catch (err: any) {
       alert(`Failed to save correction: ${err.message}`);
     }
@@ -614,13 +647,13 @@ export const AttendanceManagement: React.FC = () => {
       )}
 
       {/* Controls Bar: Batch & Date Picker */}
-      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm">
+      <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-[#006FFF]">Class Batch:</span>
             <select
               value={selectedBatchId}
-              disabled={batchLoading}
+              disabled={batchLoading && batches.length === 0}
               onChange={(e) => {
                 setSelectedBatchId(e.target.value);
                 setPendingVoiceCandidate(null);
@@ -629,7 +662,7 @@ export const AttendanceManagement: React.FC = () => {
               }}
               className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] font-semibold focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 disabled:opacity-60"
             >
-              {batchLoading ? (
+              {batchLoading && batches.length === 0 ? (
                 <option value="">Loading batches...</option>
               ) : batches.length === 0 ? (
                 <option value="">No batches found</option>
@@ -647,7 +680,7 @@ export const AttendanceManagement: React.FC = () => {
             <span className="text-xs font-bold text-[#006FFF]">Subject:</span>
             <select
               value={selectedSubjectId}
-              disabled={batchLoading}
+              disabled={batchLoading && batches.length === 0}
               onChange={(e) => {
                 setSelectedSubjectId(e.target.value);
                 setPendingVoiceCandidate(null);
@@ -674,8 +707,8 @@ export const AttendanceManagement: React.FC = () => {
           </div>
         </div>
 
-        {/* Live Attendance KPIs Pill — Guaranteed single line */}
-        <div className="flex items-center gap-2 text-xs font-semibold shrink-0 whitespace-nowrap overflow-x-auto py-0.5">
+        {/* Live Attendance KPIs Pill — Clean responsive badges with zero scrollbar flickering */}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold shrink-0">
           <span className="shrink-0 whitespace-nowrap text-[#006FFF] bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 flex items-center gap-1">
             <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
             <span>Total: <strong>{counts.totalStudents}</strong></span>
@@ -692,8 +725,10 @@ export const AttendanceManagement: React.FC = () => {
           <span className="shrink-0 whitespace-nowrap text-rose-800 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">
             Absent: <strong>{counts.absentCount}</strong>
           </span>
-          {loading && (
-            <RefreshCw className="w-3.5 h-3.5 text-[#94A3B8] animate-spin ml-1 shrink-0" />
+          {(isRefreshing || (loading && !attendanceData)) && (
+            <span className="inline-flex items-center text-[#94A3B8] shrink-0" title="Syncing attendance data...">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin ml-0.5" />
+            </span>
           )}
         </div>
       </div>
@@ -1186,14 +1221,14 @@ export const AttendanceManagement: React.FC = () => {
                       <td colSpan={4} className="py-6 text-center text-rose-700 space-y-2">
                         <div>Failed to load batch roster: {fetchError}</div>
                         <button
-                          onClick={fetchSummary}
+                          onClick={() => fetchSummary(true)}
                           className="px-3 py-1 bg-[#006FFF] text-white rounded-lg text-xs font-semibold"
                         >
                           Retry
                         </button>
                       </td>
                     </tr>
-                  ) : loading ? (
+                  ) : (loading && !attendanceData) ? (
                     <tr>
                       <td colSpan={4} className="py-6 text-center text-[#64748B]">
                         <div className="flex items-center justify-center gap-2">
@@ -1299,7 +1334,7 @@ export const AttendanceManagement: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#EFEBE9]">
-                  {batchLoading || loading ? (
+                  {(batchLoading && batches.length === 0) || (loading && !attendanceData) ? (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-[#64748B]">
                         Loading attendance data...
