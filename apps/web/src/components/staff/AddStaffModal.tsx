@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { apiFetch } from '../../services/api';
@@ -27,6 +27,7 @@ import {
   Building,
   Camera,
   Upload,
+  BookOpen,
 } from 'lucide-react';
 
 interface AddStaffModalProps {
@@ -77,10 +78,41 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
   isOpen,
   onClose,
   onSuccess,
+  batches,
   activeInstituteCode,
 }) => {
   useBodyScrollLock(isOpen);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+
+  // Batches state for course-wise trainer assignment
+  const [availableBatches, setAvailableBatches] = useState<Batch[]>(batches || []);
+  const [selectedBatchIds, setSelectedBatchIds] = useState<string[]>([]);
+  const [selectedCourseFilter, setSelectedCourseFilter] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (batches && batches.length > 0) {
+      setAvailableBatches(batches);
+    } else if (isOpen) {
+      apiFetch('/academics/batches')
+        .then((res) => {
+          if (res.success && res.data?.batches) {
+            setAvailableBatches(res.data.batches);
+          }
+        })
+        .catch(console.warn);
+    }
+  }, [isOpen, batches]);
+
+  // Distinct courses for course-wise batch selection
+  const coursesInBatches = useMemo(() => {
+    const map = new Map<string, { id: string; title: string }>();
+    availableBatches.forEach((b) => {
+      if (b.course && b.course.id) {
+        map.set(b.course.id, { id: b.course.id, title: b.course.title });
+      }
+    });
+    return Array.from(map.values());
+  }, [availableBatches]);
 
   // Step 1: Basic Information & Photo
   const [fullName, setFullName] = useState('');
@@ -413,6 +445,18 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
           }
         }
 
+        // If batches were selected during creation, assign them immediately
+        if (selectedBatchIds.length > 0 && createdStaff.id) {
+          try {
+            await apiFetch(`/staff/${createdStaff.id}/assignments`, {
+              method: 'POST',
+              body: JSON.stringify({ batchIds: selectedBatchIds }),
+            });
+          } catch (assignErr) {
+            console.warn('Initial trainer batch assignment warning:', assignErr);
+          }
+        }
+
         const resolvedPassword =
           res.data?.permanentPassword ||
           res.data?.temporaryPassword ||
@@ -472,29 +516,26 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
               <React.Fragment key={s.num}>
                 <div className="flex flex-col items-center">
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                      step === s.num
+                    className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${step === s.num
                         ? 'bg-[#006FFF] text-white ring-4 ring-[#8D6E63]/20 shadow-md'
                         : step > s.num
-                        ? 'bg-emerald-600 text-white'
-                        : 'bg-[#F8FAFC] text-[#94A3B8] border border-[#E2E8F0]'
-                    }`}
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-[#F8FAFC] text-[#94A3B8] border border-[#E2E8F0]'
+                      }`}
                   >
                     {step > s.num ? <Check className="w-4 h-4" /> : s.num}
                   </div>
                   <span
-                    className={`text-[10px] font-semibold mt-1.5 hidden sm:block ${
-                      step === s.num ? 'text-[#006FFF]' : 'text-[#94A3B8]'
-                    }`}
+                    className={`text-[10px] font-semibold mt-1.5 hidden sm:block ${step === s.num ? 'text-[#006FFF]' : 'text-[#94A3B8]'
+                      }`}
                   >
                     {s.label}
                   </span>
                 </div>
                 {idx < 3 && (
                   <div
-                    className={`flex-1 h-0.5 mx-2 transition-colors ${
-                      step > s.num ? 'bg-emerald-600' : 'bg-[#F1F5F9]'
-                    }`}
+                    className={`flex-1 h-0.5 mx-2 transition-colors ${step > s.num ? 'bg-emerald-600' : 'bg-[#F1F5F9]'
+                      }`}
                   />
                 )}
               </React.Fragment>
@@ -619,11 +660,10 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                     if (error && (error.includes('phone') || error.includes('Phone'))) setError(null);
                   }}
                   placeholder="e.g. +91 9876543210 or 9876543210"
-                  className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                    phone.trim() && getPhoneValidationError(phone)
+                  className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${phone.trim() && getPhoneValidationError(phone)
                       ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                       : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                  }`}
+                    }`}
                 />
                 {phone.trim() && getPhoneValidationError(phone) ? (
                   <p className="text-[11px] text-rose-600 mt-1 font-medium">
@@ -648,11 +688,10 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                     if (error && (error.includes('email') || error.includes('Email'))) setError(null);
                   }}
                   placeholder="e.g. trainer.personal@gmail.com"
-                  className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                    personalEmail.trim() && getEmailValidationError(personalEmail)
+                  className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${personalEmail.trim() && getEmailValidationError(personalEmail)
                       ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                       : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                  }`}
+                    }`}
                 />
                 {personalEmail.trim() && getEmailValidationError(personalEmail) ? (
                   <p className="text-[11px] text-rose-600 mt-1 font-medium">
@@ -818,6 +857,84 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Course & Batch Assignment (Optional) */}
+            <div className="p-4 bg-[#FAF8F5] border border-[#E2E8F0] rounded-2xl space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <label className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#006FFF]" />
+                    <span>Assign Batches to Trainer (Course-Wise)</span>
+                  </label>
+                  <span className="text-[11px] text-[#94A3B8]">
+                    Select which course batches this trainer will manage (optional)
+                  </span>
+                </div>
+                {coursesInBatches.length > 1 && (
+                  <select
+                    value={selectedCourseFilter}
+                    onChange={(e) => setSelectedCourseFilter(e.target.value)}
+                    className="bg-white border border-[#E2E8F0] rounded-xl px-2.5 py-1 text-[11px] text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                  >
+                    <option value="ALL">All Courses ({coursesInBatches.length})</option>
+                    {coursesInBatches.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {availableBatches.length === 0 ? (
+                <div className="text-[11px] text-[#94A3B8] italic p-3 bg-white rounded-xl border border-dashed border-[#E2E8F0] text-center">
+                  No batches configured yet. You can assign batches anytime from Staff Management.
+                </div>
+              ) : (
+                <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
+                  {availableBatches
+                    .filter((b) => selectedCourseFilter === 'ALL' || b.courseId === selectedCourseFilter)
+                    .map((b) => {
+                      const isChecked = selectedBatchIds.includes(b.id);
+                      return (
+                        <label
+                          key={b.id}
+                          className={`flex items-center justify-between p-2.5 rounded-xl border text-xs cursor-pointer transition ${isChecked
+                              ? 'bg-white border-[#006FFF] shadow-xs'
+                              : 'bg-white border-[#F1F5F9] hover:border-[#E2E8F0]'
+                            }`}
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedBatchIds((prev) => [...prev, b.id]);
+                                } else {
+                                  setSelectedBatchIds((prev) => prev.filter((id) => id !== b.id));
+                                }
+                              }}
+                              className="rounded border-[#E2E8F0] text-[#006FFF] focus:ring-[#006FFF]/20"
+                            />
+                            <div>
+                              <span className="font-bold text-[#0F172A] block">{b.name}</span>
+                              <span className="text-[10px] text-[#64748B]">
+                                Year: {b.academicYear} {b.schedule ? `• 🕒 ${b.schedule}` : ''}
+                              </span>
+                            </div>
+                          </div>
+                          {b.course && (
+                            <span className="text-[10px] font-bold text-[#006FFF] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
+                              {b.course.title}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -935,11 +1052,10 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   if (error && (error.includes('email') || error.includes('Email'))) setError(null);
                 }}
                 placeholder="trainer@institute.edu"
-                className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                  loginEmail.trim() && getEmailValidationError(loginEmail, true)
+                className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${loginEmail.trim() && getEmailValidationError(loginEmail, true)
                     ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                     : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                }`}
+                  }`}
               />
               {loginEmail.trim() && getEmailValidationError(loginEmail, true) ? (
                 <p className="text-[11px] text-rose-600 mt-1 font-medium">
@@ -976,11 +1092,10 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                     if (error && (error.includes('password') || error.includes('Password'))) setError(null);
                   }}
                   placeholder="Type or generate permanent password"
-                  className={`w-full bg-[#FAF8F5] border rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                    password.trim() && password.trim().length < 6
+                  className={`w-full bg-[#FAF8F5] border rounded-xl pl-3.5 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${password.trim() && password.trim().length < 6
                       ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                       : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                  }`}
+                    }`}
                 />
                 <button
                   type="button"

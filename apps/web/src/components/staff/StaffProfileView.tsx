@@ -1039,6 +1039,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {staff.assignments.map((a) => {
                     const assignedSubs = staff.batchSubjects?.filter((bs) => bs.batchId === a.batch.id) || [];
+                    const fullBatch = batches.find((b) => b.id === a.batch.id);
                     return (
                       <div
                         key={a.id}
@@ -1049,6 +1050,11 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                           <div className="text-[11px] text-[#94A3B8] mt-0.5">
                             Academic Year: {a.batch.academicYear}
                           </div>
+                          {fullBatch?.course && (
+                            <span className="text-[10px] font-bold text-[#006FFF] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded inline-block mt-1">
+                              {fullBatch.course.title}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-2.5 pt-2 border-t border-[#F1F5F9]">
                           <span className="text-[10px] text-[#94A3B8] font-medium uppercase tracking-wider block mb-1">
@@ -2332,6 +2338,12 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                       <div className="text-xs text-[#64748B] mt-1">
                         Academic Year: <strong>{assignment.batch.academicYear}</strong>
                       </div>
+                      {fullBatch?.course && (
+                        <div className="text-xs text-blue-900 font-semibold flex items-center gap-1.5 mt-1">
+                          <BookOpen className="w-3.5 h-3.5 text-[#006FFF]" />
+                          <span>Course: <strong>{fullBatch.course.title}</strong></span>
+                        </div>
+                      )}
                       {fullBatch?.schedule && (
                         <div className="text-xs text-[#94A3B8] flex items-center gap-1 mt-1.5">
                           <Clock className="w-3.5 h-3.5 text-[#94A3B8]" />

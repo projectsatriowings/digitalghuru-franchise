@@ -153,7 +153,7 @@ export const StudentManagement: React.FC = () => {
       hour12: true,
     }).format(d);
   };
-  
+
   // Status Confirmation Modal State
   const [statusConfirm, setStatusConfirm] = useState<{
     isOpen: boolean;
@@ -497,7 +497,7 @@ Please keep this login and password safe. Use your registered mobile number and 
         if (!isNaN(d.getTime())) {
           dobFormatted = d.toISOString().split('T')[0];
         }
-      } catch {}
+      } catch { }
     }
 
     // Select batch that matches current user's authorized batches, or the active filter, or the student's authorized enrollment
@@ -771,7 +771,7 @@ Please keep this login and password safe. Use your registered mobile number and 
     }
   };
 
-  // Load franchise & enabled Global LMS Courses
+  // Load ONLY franchise & enabled Global LMS Courses
   const loadFranchiseCourses = async () => {
     try {
       let uniqueCourses: any[] = [];
@@ -784,10 +784,6 @@ Please keep this login and password safe. Use your registered mobile number and 
         uniqueCourses = Array.from(
           new Map(allCourses.filter((c: any) => c.isSelected || c.isPermitted).map((c: any) => [c.id, c])).values()
         );
-      }
-      if (uniqueCourses.length === 0) {
-        const gRes = await apiFetch('/courses').catch(() => null);
-        uniqueCourses = gRes?.data?.courses || (Array.isArray(gRes?.data) ? gRes.data : []);
       }
       setEnabledGlobalCourses(uniqueCourses);
     } catch {
@@ -848,7 +844,7 @@ Please keep this login and password safe. Use your registered mobile number and 
             setPrefixInfo(res.data);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [showAdmitModal, formData.batchId, formData.onlineDirect]);
 
@@ -1063,8 +1059,6 @@ Please keep this login and password safe. Use your registered mobile number and 
       const matchingBatches = batches.filter((b) => b.courseId === formData.globalCourseId);
       if (matchingBatches.length > 0) {
         setFormData((prev) => ({ ...prev, batchId: matchingBatches[0].id }));
-      } else if (batches.length > 0) {
-        setFormData((prev) => ({ ...prev, batchId: batches[0].id }));
       }
     }
     setAdmitError(null);
@@ -1367,11 +1361,10 @@ Please keep this login and password safe. Use your registered mobile number and 
               <button
                 key={tab.id}
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
-                  statusFilter === tab.id
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${statusFilter === tab.id
                     ? 'bg-[#006FFF] text-white shadow-md font-bold'
                     : 'text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]'
-                }`}
+                  }`}
               >
                 {tab.label}
               </button>
@@ -1388,11 +1381,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                 key={modeTab.id}
                 type="button"
                 onClick={() => setLearningModeFilter(modeTab.id)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
-                  learningModeFilter === modeTab.id
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${learningModeFilter === modeTab.id
                     ? 'bg-white text-[#006FFF] shadow-2xs border border-[#E2E8F0]'
                     : 'text-[#64748B] hover:text-[#0F172A]'
-                }`}
+                  }`}
               >
                 {modeTab.label}
               </button>
@@ -1550,11 +1542,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                                 <span
                                   key={ce.id}
                                   title={`${ce.course?.title} (${ce.mode})`}
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate max-w-[175px] ${
-                                    ce.mode === 'ONLINE'
+                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate max-w-[175px] ${ce.mode === 'ONLINE'
                                       ? 'bg-sky-50 text-sky-700 border-sky-200'
                                       : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                  }`}
+                                    }`}
                                 >
                                   <BookOpen className="w-2.5 h-2.5 shrink-0" />
                                   <span className="truncate">{ce.course?.title}</span>
@@ -1594,11 +1585,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                                       <span
                                         key={bId}
                                         title={`Batch: ${bName}`}
-                                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap shadow-xs ${
-                                          isUserBatch
+                                        className={`inline-block px-2 py-0.5 rounded-md text-[11px] font-semibold border whitespace-nowrap shadow-xs ${isUserBatch
                                             ? 'bg-amber-100 text-[#0F172A] border-amber-300 font-bold'
                                             : 'bg-[#F8FAFC] text-[#006FFF] border-[#E2E8F0]'
-                                        }`}
+                                          }`}
                                       >
                                         {bName}
                                       </span>
@@ -1671,11 +1661,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                               e.stopPropagation();
                               setOpenActionMenuId(openActionMenuId === student.id ? null : student.id);
                             }}
-                            className={`p-1.5 rounded-lg border transition shadow-sm ${
-                              openActionMenuId === student.id
+                            className={`p-1.5 rounded-lg border transition shadow-sm ${openActionMenuId === student.id
                                 ? 'bg-[#006FFF] text-white border-[#006FFF]'
                                 : 'bg-white border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
-                            }`}
+                              }`}
                             title="Actions menu"
                           >
                             <MoreVertical className="w-4 h-4" />
@@ -1683,9 +1672,8 @@ Please keep this login and password safe. Use your registered mobile number and 
 
                           {openActionMenuId === student.id && (
                             <div
-                              className={`absolute right-0 ${
-                                isBottomRow ? 'bottom-full mb-1' : 'top-full mt-1'
-                              } w-48 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs animate-in fade-in zoom-in-95`}
+                              className={`absolute right-0 ${isBottomRow ? 'bottom-full mb-1' : 'top-full mt-1'
+                                } w-48 bg-white rounded-2xl shadow-xl border border-[#E2E8F0] py-1.5 z-50 text-xs animate-in fade-in zoom-in-95`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <button
@@ -1816,29 +1804,26 @@ Please keep this login and password safe. Use your registered mobile number and 
                   <React.Fragment key={s.num}>
                     <div className="flex flex-col items-center">
                       <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                          admitStep === s.num
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${admitStep === s.num
                             ? 'bg-[#006FFF] text-white ring-4 ring-[#8D6E63]/20 shadow-md'
                             : admitStep > s.num
                               ? 'bg-emerald-600 text-white'
                               : 'bg-[#F8FAFC] text-[#94A3B8] border border-[#E2E8F0]'
-                        }`}
+                          }`}
                       >
                         {admitStep > s.num ? <Check className="w-4 h-4" /> : s.num}
                       </div>
                       <span
-                        className={`text-[10px] font-semibold mt-1.5 hidden sm:block ${
-                          admitStep === s.num ? 'text-[#006FFF]' : 'text-[#94A3B8]'
-                        }`}
+                        className={`text-[10px] font-semibold mt-1.5 hidden sm:block ${admitStep === s.num ? 'text-[#006FFF]' : 'text-[#94A3B8]'
+                          }`}
                       >
                         {s.label}
                       </span>
                     </div>
                     {idx < 3 && (
                       <div
-                        className={`flex-1 h-0.5 mx-2 transition-colors ${
-                          admitStep > s.num ? 'bg-emerald-600' : 'bg-[#F1F5F9]'
-                        }`}
+                        className={`flex-1 h-0.5 mx-2 transition-colors ${admitStep > s.num ? 'bg-emerald-600' : 'bg-[#F1F5F9]'
+                          }`}
                       />
                     )}
                   </React.Fragment>
@@ -2157,11 +2142,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                               learningMode: 'OFFLINE',
                             }))
                           }
-                          className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${
-                            !formData.onlineDirect
+                          className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${!formData.onlineDirect
                               ? 'bg-white border-[#006FFF] ring-2 ring-[#006FFF]/15 shadow-2xs'
                               : 'bg-white/60 border-[#E2E8F0] hover:bg-white'
-                          }`}
+                            }`}
                         >
                           <Laptop className={`w-4 h-4 shrink-0 mt-0.5 ${!formData.onlineDirect ? 'text-[#006FFF]' : 'text-[#94A3B8]'}`} />
                           <div>
@@ -2182,11 +2166,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                               subjectIds: [],
                             }))
                           }
-                          className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${
-                            formData.onlineDirect
+                          className={`p-3 rounded-xl border text-left transition flex items-start gap-2.5 ${formData.onlineDirect
                               ? 'bg-sky-50 border-sky-500 ring-2 ring-sky-500/15 shadow-2xs'
                               : 'bg-white/60 border-[#E2E8F0] hover:bg-white'
-                          }`}
+                            }`}
                         >
                           <Globe className={`w-4 h-4 shrink-0 mt-0.5 ${formData.onlineDirect ? 'text-sky-600' : 'text-[#94A3B8]'}`} />
                           <div>
@@ -2223,7 +2206,17 @@ Please keep this login and password safe. Use your registered mobile number and 
                     </div>
                     <select
                       value={formData.globalCourseId}
-                      onChange={(e) => setFormData({ ...formData, globalCourseId: e.target.value })}
+                      onChange={(e) => {
+                        const newCourseId = e.target.value;
+                        const currentBatch = batches.find((b) => b.id === formData.batchId);
+                        const batchValidForCourse = currentBatch && currentBatch.courseId === newCourseId;
+                        setFormData((prev) => ({
+                          ...prev,
+                          globalCourseId: newCourseId,
+                          batchId: batchValidForCourse ? prev.batchId : '',
+                          subjectIds: batchValidForCourse ? prev.subjectIds : [],
+                        }));
+                      }}
                       className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
                     >
                       <option value="">-- Select Course --</option>
@@ -2239,22 +2232,20 @@ Please keep this login and password safe. Use your registered mobile number and 
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, learningMode: 'OFFLINE' })}
-                          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition ${
-                            formData.learningMode === 'OFFLINE'
+                          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition ${formData.learningMode === 'OFFLINE'
                               ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
                               : 'bg-white text-[#475569] border-[#E2E8F0]'
-                          }`}
+                            }`}
                         >
                           OFFLINE (Classroom + Recorded LMS)
                         </button>
                         <button
                           type="button"
                           onClick={() => setFormData({ ...formData, learningMode: 'ONLINE' })}
-                          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition ${
-                            formData.learningMode === 'ONLINE'
+                          className={`px-3 py-2 rounded-xl text-xs font-semibold border transition ${formData.learningMode === 'ONLINE'
                               ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                               : 'bg-white text-[#475569] border-[#E2E8F0]'
-                          }`}
+                            }`}
                         >
                           ONLINE (Self-Paced Digital LMS)
                         </button>
@@ -2287,36 +2278,41 @@ Please keep this login and password safe. Use your registered mobile number and 
                           )}
                         </div>
                         {(() => {
-                          const matchingBatches = formData.globalCourseId
+                          const courseBatches = formData.globalCourseId
                             ? batches.filter((b) => b.courseId === formData.globalCourseId)
                             : batches;
-                          const selectableBatches = matchingBatches.length > 0 ? matchingBatches : batches;
                           const selectedBatch = batches.find((b) => b.id === formData.batchId);
 
                           return (
                             <div className="space-y-2.5">
-                              <select
-                                value={formData.batchId}
-                                onChange={(e) => {
-                                  const bId = e.target.value;
-                                  const b = batches.find((x) => x.id === bId);
-                                  const subIds = b?.batchSubjects?.map((bs: any) => bs.subject?.id || bs.subjectId).filter(Boolean) || [];
-                                  setFormData({ ...formData, batchId: bId, subjectIds: subIds });
-                                }}
-                                className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
-                              >
-                                <option value="">Select Class Batch (Optional - can be assigned later)</option>
-                                {selectableBatches.map((b) => (
-                                  <option key={b.id} value={b.id}>
-                                    {b.name} ({b.academicYear}) • 🕒 {b.schedule || 'Flexible Timings'}
-                                  </option>
-                                ))}
-                              </select>
-
-                              {formData.globalCourseId && matchingBatches.length === 0 && (
-                                <p className="text-[11px] text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200">
-                                  No dedicated batch found specifically bound to this course yet. Showing all available franchise batches.
-                                </p>
+                              {formData.globalCourseId && courseBatches.length === 0 ? (
+                                <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs">
+                                  No active batch found specifically linked to this course yet. You can create a batch for this course in Academics Management or proceed with admission and assign a batch later.
+                                </div>
+                              ) : (
+                                <select
+                                  value={formData.batchId}
+                                  onChange={(e) => {
+                                    const bId = e.target.value;
+                                    const b = batches.find((x) => x.id === bId);
+                                    const subIds = b?.batchSubjects?.map((bs: any) => bs.subject?.id || bs.subjectId).filter(Boolean) || [];
+                                    setFormData((prev) => ({
+                                      ...prev,
+                                      batchId: bId,
+                                      subjectIds: subIds,
+                                      // 2-way sync: auto-populate course if batch is linked to a course
+                                      globalCourseId: b?.courseId || prev.globalCourseId,
+                                    }));
+                                  }}
+                                  className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
+                                >
+                                  <option value="">Select Class Batch (Optional - can be assigned later)</option>
+                                  {courseBatches.map((b) => (
+                                    <option key={b.id} value={b.id}>
+                                      {b.name} ({b.academicYear}) {b.course?.title ? `• [${b.course.title}]` : ''} • 🕒 {b.schedule || 'Flexible Timings'}
+                                    </option>
+                                  ))}
+                                </select>
                               )}
 
                               {/* Prominent Batch Schedule & Timing Banner */}
@@ -2431,11 +2427,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                             setFormData((prev) => ({ ...prev, parentPhone: sanitizePhoneInput(e.target.value) }))
                           }
                           placeholder="e.g. 9876543210 or +91 9876543210"
-                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                            formData.parentPhone.trim() && getPhoneValidationError(formData.parentPhone, true)
+                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${formData.parentPhone.trim() && getPhoneValidationError(formData.parentPhone, true)
                               ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                               : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                          }`}
+                            }`}
                         />
                       </div>
                       {formData.parentPhone.trim() && getPhoneValidationError(formData.parentPhone, true) ? (
@@ -2461,11 +2456,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                             setFormData((prev) => ({ ...prev, parentEmail: e.target.value.trim() }))
                           }
                           placeholder="e.g. parent@example.com"
-                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                            formData.parentEmail.trim() && getEmailValidationError(formData.parentEmail)
+                          className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${formData.parentEmail.trim() && getEmailValidationError(formData.parentEmail)
                               ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                               : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                          }`}
+                            }`}
                         />
                       </div>
                       {formData.parentEmail.trim() && getEmailValidationError(formData.parentEmail) && (
@@ -2603,11 +2597,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                         }}
                         placeholder="Leave blank to auto-generate password (min 6 characters)"
                         minLength={6}
-                        className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                          formData.studentInitialPassword.trim() && formData.studentInitialPassword.trim().length < 6
+                        className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${formData.studentInitialPassword.trim() && formData.studentInitialPassword.trim().length < 6
                             ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                             : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                        }`}
+                          }`}
                       />
                       <button
                         type="button"
@@ -2673,11 +2666,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                             }}
                             placeholder="Leave blank to auto-generate password (min 6 characters)"
                             minLength={6}
-                            className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
-                              formData.parentInitialPassword.trim() && formData.parentInitialPassword.trim().length < 6
+                            className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-10 py-2.5 text-xs font-mono text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${formData.parentInitialPassword.trim() && formData.parentInitialPassword.trim().length < 6
                                 ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                                 : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
-                            }`}
+                              }`}
                           />
                           <button
                             type="button"
@@ -2945,11 +2937,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                           return (
                             <label
                               key={sid}
-                              className={`flex items-center gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${
-                                isChecked
+                              className={`flex items-center gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${isChecked
                                   ? 'bg-white border-[#006FFF] shadow-2xs font-semibold'
                                   : 'bg-white/60 border-[#F1F5F9] text-[#64748B]'
-                              }`}
+                                }`}
                             >
                               <input
                                 type="checkbox"
@@ -3142,11 +3133,10 @@ Please keep this login and password safe. Use your registered mobile number and 
                   <div className="flex items-center gap-1.5 font-bold text-amber-950 uppercase tracking-wider text-[11px]">
                     <Shield className="w-3.5 h-3.5 text-amber-800" /> Parent Portal Credentials
                   </div>
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
-                    admittedSuccess.parentCredentials.isExistingAccount
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border ${admittedSuccess.parentCredentials.isExistingAccount
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                       : 'bg-white text-amber-900 border-amber-300'
-                  }`}>
+                    }`}>
                     {admittedSuccess.parentCredentials.isExistingAccount ? 'Existing Account Linked' : 'New Account'}
                   </span>
                 </div>
@@ -3290,22 +3280,22 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
           statusConfirm.newStatus === 'PASSED_OUT'
             ? 'Mark Student as Passed Out'
             : statusConfirm.newStatus === 'DISCONTINUED'
-            ? 'Discontinue Student'
-            : 'Reactivate Student'
+              ? 'Discontinue Student'
+              : 'Reactivate Student'
         }
         message={
           statusConfirm.newStatus === 'PASSED_OUT'
             ? `Are you sure you want to mark ${statusConfirm.student?.firstName} ${statusConfirm.student?.lastName} as Passed Out? Active batch enrollments will be archived and the student will complete their tenure.`
             : statusConfirm.newStatus === 'DISCONTINUED'
-            ? `Are you sure you want to discontinue ${statusConfirm.student?.firstName} ${statusConfirm.student?.lastName}? Active enrollments will be suspended.`
-            : `Are you sure you want to reactivate ${statusConfirm.student?.firstName} ${statusConfirm.student?.lastName}?`
+              ? `Are you sure you want to discontinue ${statusConfirm.student?.firstName} ${statusConfirm.student?.lastName}? Active enrollments will be suspended.`
+              : `Are you sure you want to reactivate ${statusConfirm.student?.firstName} ${statusConfirm.student?.lastName}?`
         }
         confirmLabel={
           statusConfirm.newStatus === 'PASSED_OUT'
             ? 'Confirm Passed Out'
             : statusConfirm.newStatus === 'DISCONTINUED'
-            ? 'Confirm Discontinue'
-            : 'Reactivate'
+              ? 'Confirm Discontinue'
+              : 'Reactivate'
         }
         variant={statusConfirm.newStatus === 'DISCONTINUED' ? 'danger' : statusConfirm.newStatus === 'PASSED_OUT' ? 'warning' : 'primary'}
         loading={statusConfirm.loading}
@@ -3360,11 +3350,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                   setCredsResetError(null);
                   setCredsResetSuccess(null);
                 }}
-                className={`pb-2.5 px-4 text-xs font-bold transition-all relative flex items-center gap-1.5 ${
-                  credsActiveTab === 'student'
+                className={`pb-2.5 px-4 text-xs font-bold transition-all relative flex items-center gap-1.5 ${credsActiveTab === 'student'
                     ? 'text-[#006FFF] border-b-2 border-[#006FFF]'
                     : 'text-[#94A3B8] hover:text-[#006FFF]'
-                }`}
+                  }`}
               >
                 <span>🎓 Student Account</span>
               </button>
@@ -3375,11 +3364,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                   setCredsResetError(null);
                   setCredsResetSuccess(null);
                 }}
-                className={`pb-2.5 px-4 text-xs font-bold transition-all relative flex items-center gap-1.5 ${
-                  credsActiveTab === 'parent'
+                className={`pb-2.5 px-4 text-xs font-bold transition-all relative flex items-center gap-1.5 ${credsActiveTab === 'parent'
                     ? 'text-[#006FFF] border-b-2 border-[#006FFF]'
                     : 'text-[#94A3B8] hover:text-[#006FFF]'
-                }`}
+                  }`}
               >
                 <Users className="w-3.5 h-3.5" />
                 <span>Parent / Guardian Account</span>
@@ -3932,11 +3920,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                           return (
                             <label
                               key={subId}
-                              className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition select-none ${
-                                isChecked
+                              className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition select-none ${isChecked
                                   ? 'bg-amber-50/70 border-amber-300 text-[#006FFF]'
                                   : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC]'
-                              }`}
+                                }`}
                             >
                               <div className="flex items-center gap-2.5">
                                 <input
@@ -4114,11 +4101,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                         })
                       }
                       placeholder="e.g. +91 9876543210"
-                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${
-                        editFormData.studentPhone.trim() && getPhoneValidationError(editFormData.studentPhone)
+                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.studentPhone.trim() && getPhoneValidationError(editFormData.studentPhone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'
-                      }`}
+                        }`}
                     />
                     {editFormData.studentPhone.trim() && getPhoneValidationError(editFormData.studentPhone) && (
                       <p className="text-[10px] text-rose-600 mt-1 font-medium">
@@ -4137,11 +4123,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                         setEditFormData({ ...editFormData, studentEmail: e.target.value.trim() })
                       }
                       placeholder="student@example.com"
-                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${
-                        editFormData.studentEmail.trim() && getEmailValidationError(editFormData.studentEmail)
+                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.studentEmail.trim() && getEmailValidationError(editFormData.studentEmail)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'
-                      }`}
+                        }`}
                     />
                     {editFormData.studentEmail.trim() && getEmailValidationError(editFormData.studentEmail) && (
                       <p className="text-[10px] text-rose-600 mt-1 font-medium">
@@ -4268,11 +4253,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                             return (
                               <label
                                 key={subId}
-                                className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition select-none ${
-                                  isChecked
+                                className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer transition select-none ${isChecked
                                     ? 'bg-amber-50/70 border-amber-300 text-[#006FFF]'
                                     : 'bg-[#FFFFFF] border-[#E2E8F0] text-[#64748B] hover:bg-[#F8FAFC]'
-                                }`}
+                                  }`}
                               >
                                 <div className="flex items-center gap-2.5">
                                   <input
@@ -4344,11 +4328,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                         })
                       }
                       placeholder="e.g. +91 9876543210"
-                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${
-                        editFormData.parentPhone.trim() && getPhoneValidationError(editFormData.parentPhone)
+                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.parentPhone.trim() && getPhoneValidationError(editFormData.parentPhone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'
-                      }`}
+                        }`}
                     />
                     {editFormData.parentPhone.trim() && getPhoneValidationError(editFormData.parentPhone) && (
                       <p className="text-[10px] text-rose-600 mt-1 font-medium">
@@ -4367,11 +4350,10 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                         setEditFormData({ ...editFormData, parentEmail: e.target.value.trim() })
                       }
                       placeholder="parent@example.com"
-                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${
-                        editFormData.parentEmail.trim() && getEmailValidationError(editFormData.parentEmail)
+                      className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.parentEmail.trim() && getEmailValidationError(editFormData.parentEmail)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'
-                      }`}
+                        }`}
                     />
                     {editFormData.parentEmail.trim() && getEmailValidationError(editFormData.parentEmail) && (
                       <p className="text-[10px] text-rose-600 mt-1 font-medium">

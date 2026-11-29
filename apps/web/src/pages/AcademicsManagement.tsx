@@ -165,7 +165,7 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
       setAvailableStaff(staffRes.data?.staff || []);
       setInstituteStudents(studentsRes.data?.students || []);
 
-      // Load franchise courses assigned to this franchise with fallback to all published courses
+      // Load ONLY courses assigned to this franchise (strict franchise boundary)
       try {
         let frCourses: any[] = [];
         const ctxRes = await apiFetch('/courses/my-franchise-context').catch(() => null);
@@ -177,13 +177,10 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
             new Map(allCourses.filter((c: any) => c.isSelected || c.isPermitted).map((c: any) => [c.id, c])).values()
           );
         }
-        if (frCourses.length === 0) {
-          const gRes = await apiFetch('/courses').catch(() => null);
-          frCourses = gRes?.data?.courses || (Array.isArray(gRes?.data) ? gRes.data : []);
-        }
         setFranchiseCourses(frCourses);
       } catch (e) {
         console.warn('Could not load franchise courses for academics:', e);
+        setFranchiseCourses([]);
       }
     } catch (err: any) {
       if (err.message && err.message.toLowerCase().includes('no campus branches currently assigned')) {
@@ -552,9 +549,9 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
           setSelectedBatchDetails((prev) =>
             prev && prev.id === batchId
               ? {
-                  ...prev,
-                  staffAssignments: res.data.batch.staffAssignments,
-                }
+                ...prev,
+                staffAssignments: res.data.batch.staffAssignments,
+              }
               : prev
           );
         } else {
@@ -608,11 +605,11 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
       setSelectedBatchDetails((prev) =>
         prev && prev.id === batchId
           ? {
-              ...prev,
-              staffAssignments: (prev.staffAssignments || []).filter(
-                (item: any) => item.staffProfileId !== staffProfileId
-              ),
-            }
+            ...prev,
+            staffAssignments: (prev.staffAssignments || []).filter(
+              (item: any) => item.staffProfileId !== staffProfileId
+            ),
+          }
           : prev
       );
 
@@ -624,11 +621,11 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
         setSelectedBatchDetails((prev) =>
           prev
             ? {
-                ...prev,
-                staffAssignments: (prev.staffAssignments || []).filter(
-                  (fa: any) => fa.staffProfileId !== staffProfileId && fa.id !== staffProfileId
-                ),
-              }
+              ...prev,
+              staffAssignments: (prev.staffAssignments || []).filter(
+                (fa: any) => fa.staffProfileId !== staffProfileId && fa.id !== staffProfileId
+              ),
+            }
             : prev
         );
         await loadBatchDetails(batchId);
@@ -1605,11 +1602,10 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
               });
               setShowBatchModal(true);
             }}
-            className={`inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition ${
-              noBranchContext
+            className={`inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition ${noBranchContext
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                 : 'bg-[#006FFF] hover:bg-[#0058D4] text-white cursor-pointer'
-            }`}
+              }`}
           >
             <Plus className="w-4 h-4" />
             <span>Create New Batch</span>
@@ -1919,8 +1915,12 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
                 if (e.key === 'Enter') {
                   e.preventDefault();
                   if (!editingBatch && batchStep === 1) {
-                    if (franchiseCourses.length > 0 && !batchForm.courseId) {
-                      setBatchModalError('Please select a course for this batch');
+                    if (!batchForm.courseId) {
+                      setBatchModalError(
+                        franchiseCourses.length === 0
+                          ? 'No courses assigned to your franchise yet. Please enable courses in Course Offerings first.'
+                          : 'Please select an assigned course for this batch'
+                      );
                       return;
                     }
                     if (!batchForm.name.trim()) {
@@ -1949,30 +1949,48 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
                   {/* Franchise Course Selection */}
                   <div>
                     <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                      Assigned Course * <span className="font-normal text-[#94A3B8]">(Select course for this batch)</span>
+                      Assigned Course * <span className="font-normal text-[#94A3B8]">(Select from courses assigned to your franchise)</span>
                     </label>
-                    <select
-                      value={batchForm.courseId}
-                      onChange={(e) => {
-                        const selectedId = e.target.value;
-                        const selectedCourse = franchiseCourses.find((c) => c.id === selectedId);
-                        setBatchForm((prev) => ({
-                          ...prev,
-                          courseId: selectedId,
-                          name: !prev.name || franchiseCourses.some((fc) => prev.name.startsWith(fc.title))
-                            ? selectedCourse ? `${selectedCourse.title} - Batch 1` : ''
-                            : prev.name,
-                        }));
-                      }}
-                      className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
-                    >
-                      <option value="">-- Select Course --</option>
-                      {franchiseCourses.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.title} {c.format ? `(${c.format})` : ''} {c.duration ? `• ${c.duration}` : ''}
-                        </option>
-                      ))}
-                    </select>
+                    {franchiseCourses.length > 0 ? (
+                      <select
+                        value={batchForm.courseId}
+                        onChange={(e) => {
+                          const selectedId = e.target.value;
+                          const selectedCourse = franchiseCourses.find((c) => c.id === selectedId);
+                          setBatchForm((prev) => ({
+                            ...prev,
+                            courseId: selectedId,
+                            name: !prev.name || franchiseCourses.some((fc) => prev.name.startsWith(fc.title))
+                              ? selectedCourse ? `${selectedCourse.title} - Batch 1` : ''
+                              : prev.name,
+                          }));
+                        }}
+                        className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
+                      >
+                        <option value="">-- Select Course for this Batch --</option>
+                        {franchiseCourses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.title} {c.format ? `(${c.format})` : ''} {c.duration ? `• ${c.duration}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs flex items-center justify-between">
+                        <span>No courses assigned to your franchise yet in Course Offerings.</span>
+                        {onNavigateTab && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowBatchModal(false);
+                              onNavigateTab('courses');
+                            }}
+                            className="text-xs font-bold text-[#006FFF] underline ml-2 cursor-pointer"
+                          >
+                            Go to Offerings
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2266,8 +2284,12 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
                         type="button"
                         onClick={() => {
                           if (batchStep === 1) {
-                            if (franchiseCourses.length > 0 && !batchForm.courseId) {
-                              setBatchModalError('Please select an assigned course for this batch');
+                            if (!batchForm.courseId) {
+                              setBatchModalError(
+                                franchiseCourses.length === 0
+                                  ? 'No courses assigned to your franchise yet. Please enable courses in Course Offerings first.'
+                                  : 'Please select an assigned course for this batch'
+                              );
                               return;
                             }
                             if (!batchForm.name.trim()) {

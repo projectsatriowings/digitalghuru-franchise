@@ -459,10 +459,19 @@ async function admitStudent(req, res) {
             effectiveInstituteId = null;
         }
         else if (!effectiveInstituteId) {
-            return res.status(400).json({
-                success: false,
-                error: 'Please select a specific campus branch to admit a branch/offline student, or select Online-Direct mode.',
-            });
+            const assignedBranchIds = req.assignedBranchIds || [];
+            if (req.instituteId && req.instituteId !== 'ALL' && req.instituteId !== 'all') {
+                effectiveInstituteId = req.instituteId;
+            }
+            else if (assignedBranchIds.length === 1) {
+                effectiveInstituteId = assignedBranchIds[0];
+            }
+            else {
+                return res.status(400).json({
+                    success: false,
+                    error: 'Please select a specific campus branch to admit a branch/offline student, or select Online-Direct mode.',
+                });
+            }
         }
         // Resolve franchise ownership
         let resolvedFranchiseId = req.franchiseId || data.franchiseId || null;

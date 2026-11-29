@@ -200,6 +200,11 @@ export async function requireInstituteContext(req: AuthenticatedRequest, res: Re
       // Handle 'ALL' (Consolidated Mode)
       if (instituteId === 'ALL' || instituteId === 'all') {
         if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+          // If the franchise has exactly one campus branch (single-branch architecture), automatically route to it
+          if (assignedBranchIds.length === 1) {
+            req.instituteId = assignedBranchIds[0];
+            return next();
+          }
           return res.status(400).json({
             success: false,
             error: 'Please select a specific campus branch from the branch selector to perform this operation',

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { apiFetch } from '../services/api';
 import { ConfirmationModal } from '../components/ConfirmationModal';
@@ -39,7 +39,7 @@ export const StaffManagement: React.FC = () => {
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean; title: string; message: string; variant: 'danger' | 'warning' | 'primary';
     confirmLabel: string; loading: boolean; onConfirm: () => void;
-  }>({ isOpen: false, title: '', message: '', variant: 'danger', confirmLabel: 'Confirm', loading: false, onConfirm: () => {} });
+  }>({ isOpen: false, title: '', message: '', variant: 'danger', confirmLabel: 'Confirm', loading: false, onConfirm: () => { } });
 
   const openConfirm = (opts: { title: string; message: string; variant?: 'danger' | 'warning' | 'primary'; confirmLabel?: string; onConfirm: () => void }) => {
     setConfirmModal({ isOpen: true, title: opts.title, message: opts.message, variant: opts.variant || 'danger', confirmLabel: opts.confirmLabel || 'Confirm', loading: false, onConfirm: opts.onConfirm });
@@ -98,6 +98,18 @@ export const StaffManagement: React.FC = () => {
   const [assignmentLoading, setAssignmentLoading] = useState(false);
   const [assignmentError, setAssignmentError] = useState<string | null>(null);
   const [assignmentSuccess, setAssignmentSuccess] = useState<string | null>(null);
+  const [assignCourseFilter, setAssignCourseFilter] = useState<string>('ALL');
+
+  // Distinct courses across batches for course-wise trainer assignment
+  const coursesInBatches = useMemo(() => {
+    const map = new Map<string, { id: string; title: string }>();
+    batches.forEach((b) => {
+      if (b.course && b.course.id) {
+        map.set(b.course.id, { id: b.course.id, title: b.course.title });
+      }
+    });
+    return Array.from(map.values());
+  }, [batches]);
 
   // Global Keyboard Navigation & Modal Dismiss
   useEffect(() => {
@@ -546,13 +558,21 @@ export const StaffManagement: React.FC = () => {
                           {item.assignments.map((a) => {
                             const assignedSubjectsForBatch =
                               item.batchSubjects?.filter((bs) => bs.batchId === a.batch.id) || [];
+                            const fullBatch = batches.find((b) => b.id === a.batch.id);
 
                             return (
                               <span
                                 key={a.id}
                                 className="inline-flex flex-col px-2 py-1 rounded-lg bg-[#F8FAFC] text-[11px] text-[#006FFF] border border-[#E2E8F0]"
                               >
-                                <span className="font-bold">{a.batch.name}</span>
+                                <span className="font-bold flex items-center gap-1">
+                                  {a.batch.name}
+                                  {fullBatch?.course && (
+                                    <span className="text-[9px] font-bold text-[#006FFF] bg-blue-50 px-1 py-0.2 rounded border border-blue-100">
+                                      {fullBatch.course.title}
+                                    </span>
+                                  )}
+                                </span>
                                 {assignedSubjectsForBatch.length > 0 ? (
                                   <span className="text-[10px] text-[#94A3B8] font-medium">
                                     {assignedSubjectsForBatch.map((bs) => bs.subject.name).join(', ')}
@@ -587,11 +607,10 @@ export const StaffManagement: React.FC = () => {
                             e.stopPropagation();
                             setOpenMenuStaffId(openMenuStaffId === item.id ? null : item.id);
                           }}
-                          className={`p-2 rounded-lg border transition shadow-sm ${
-                            openMenuStaffId === item.id
+                          className={`p-2 rounded-lg border transition shadow-sm ${openMenuStaffId === item.id
                               ? 'bg-[#006FFF] text-white border-[#006FFF]'
                               : 'bg-white text-[#64748B] border-[#E2E8F0] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
-                          }`}
+                            }`}
                           title="Actions menu"
                           aria-label="Actions menu"
                         >
@@ -651,11 +670,10 @@ export const StaffManagement: React.FC = () => {
                                 setOpenMenuStaffId(null);
                                 handleToggleStatus(item);
                               }}
-                              className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 transition-colors ${
-                                item.user.isActive
+                              className={`w-full text-left px-3.5 py-2 flex items-center gap-2.5 transition-colors ${item.user.isActive
                                   ? 'hover:bg-rose-50 text-rose-700'
                                   : 'hover:bg-emerald-50 text-emerald-700'
-                              }`}
+                                }`}
                             >
                               {item.user.isActive ? (
                                 <>
@@ -1063,109 +1081,135 @@ export const StaffManagement: React.FC = () => {
             )}
 
             <form onSubmit={handleSaveAssignments} className="mt-4 space-y-4">
+              {coursesInBatches.length > 0 && (
+                <div className="flex items-center justify-between p-2.5 bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl">
+                  <span className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#006FFF]" />
+                    <span>Filter Batches by Course:</span>
+                  </span>
+                  <select
+                    value={assignCourseFilter}
+                    onChange={(e) => setAssignCourseFilter(e.target.value)}
+                    className="bg-white border border-[#E2E8F0] rounded-lg px-2.5 py-1 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
+                  >
+                    <option value="ALL">All Courses ({coursesInBatches.length})</option>
+                    {coursesInBatches.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
                 {batches.length === 0 ? (
                   <div className="text-center py-8 text-xs text-[#94A3B8] bg-[#FAF8F5] rounded-xl border border-dashed border-[#E2E8F0]">
                     No batches available. Please create batches first in Academic Management.
                   </div>
                 ) : (
-                  batches.map((b) => {
-                    const isBatchSelected = assignmentBatchIds.includes(b.id);
-                    const batchSubjects = b.batchSubjects || [];
-                    const selectedSubjectsForBatch = assignmentSubjectMap[b.id] || [];
+                  batches
+                    .filter((b) => assignCourseFilter === 'ALL' || b.courseId === assignCourseFilter)
+                    .map((b) => {
+                      const isBatchSelected = assignmentBatchIds.includes(b.id);
+                      const batchSubjects = b.batchSubjects || [];
+                      const selectedSubjectsForBatch = assignmentSubjectMap[b.id] || [];
 
-                    return (
-                      <div
-                        key={b.id}
-                        className={`p-3.5 rounded-2xl border transition-all ${
-                          isBatchSelected
-                            ? 'bg-[#FFFFFF] border-[#8D6E63] shadow-sm'
-                            : 'bg-white border-[#F1F5F9] hover:border-[#E2E8F0]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                            <input
-                              type="checkbox"
-                              checked={isBatchSelected}
-                              onChange={() => handleToggleBatch(b.id)}
-                              className="w-4 h-4 rounded text-[#006FFF] border-[#E2E8F0] focus:ring-[#006FFF]/20 cursor-pointer"
-                            />
-                            <div>
-                              <div className="font-bold text-xs text-[#0F172A]">
-                                {b.name}
+                      return (
+                        <div
+                          key={b.id}
+                          className={`p-3.5 rounded-2xl border transition-all ${isBatchSelected
+                              ? 'bg-[#FFFFFF] border-[#8D6E63] shadow-sm'
+                              : 'bg-white border-[#F1F5F9] hover:border-[#E2E8F0]'
+                            }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                              <input
+                                type="checkbox"
+                                checked={isBatchSelected}
+                                onChange={() => handleToggleBatch(b.id)}
+                                className="w-4 h-4 rounded text-[#006FFF] border-[#E2E8F0] focus:ring-[#006FFF]/20 cursor-pointer"
+                              />
+                              <div>
+                                <div className="font-bold text-xs text-[#0F172A] flex items-center gap-2 flex-wrap">
+                                  <span>{b.name}</span>
+                                  {b.course && (
+                                    <span className="text-[10px] font-bold text-[#006FFF] bg-blue-50 border border-blue-100 px-2 py-0.5 rounded-md">
+                                      {b.course.title}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-[#94A3B8]">
+                                  Year: {b.academicYear} {b.code ? `• Code: ${b.code}` : ''} {b.schedule ? `• 🕒 ${b.schedule}` : ''}
+                                </div>
                               </div>
-                              <div className="text-[11px] text-[#94A3B8]">
-                                Year: {b.academicYear} {b.code ? `• Code: ${b.code}` : ''}
-                              </div>
-                            </div>
-                          </label>
+                            </label>
 
-                          {isBatchSelected && batchSubjects.length > 0 && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleSelectAllSubjectsForBatch(b.id)}
-                                className="text-[10px] font-semibold text-[#006FFF] hover:underline"
-                              >
-                                All Subjects
-                              </button>
-                              <span className="text-[#D7CCC8]">|</span>
-                              <button
-                                type="button"
-                                onClick={() => handleClearSubjectsForBatch(b.id)}
-                                className="text-[10px] font-semibold text-[#94A3B8] hover:underline"
-                              >
-                                Clear
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Subjects list for this batch */}
-                        {isBatchSelected && (
-                          <div className="mt-3 pt-3 border-t border-[#F1F5F9] pl-6 space-y-2">
-                            <div className="text-[11px] font-bold text-[#64748B]">
-                              Subjects taught by this trainer:
-                            </div>
-
-                            {batchSubjects.length === 0 ? (
-                              <div className="text-[11px] text-[#94A3B8] italic">
-                                No distinct subjects configured in this batch. Trainer will have general batch access.
-                              </div>
-                            ) : (
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {batchSubjects.map((bs) => {
-                                  const isSubjectSelected = selectedSubjectsForBatch.includes(bs.subjectId);
-                                  return (
-                                    <label
-                                      key={bs.id}
-                                      className={`flex items-center gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${
-                                        isSubjectSelected
-                                          ? 'bg-white border-[#8D6E63] text-[#0F172A] font-semibold shadow-xs'
-                                          : 'bg-[#F8FAFC]/60 border-transparent text-[#64748B]'
-                                      }`}
-                                    >
-                                      <input
-                                        type="checkbox"
-                                        checked={isSubjectSelected}
-                                        onChange={() => handleToggleSubject(b.id, bs.subjectId)}
-                                        className="w-3.5 h-3.5 rounded text-[#006FFF] border-[#E2E8F0] focus:ring-[#006FFF]/20 cursor-pointer"
-                                      />
-                                      <span className="truncate">
-                                        {bs.subject.name}
-                                        {bs.subject.code ? ` (${bs.subject.code})` : ''}
-                                      </span>
-                                    </label>
-                                  );
-                                })}
+                            {isBatchSelected && batchSubjects.length > 0 && (
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSelectAllSubjectsForBatch(b.id)}
+                                  className="text-[10px] font-semibold text-[#006FFF] hover:underline"
+                                >
+                                  All Subjects
+                                </button>
+                                <span className="text-[#D7CCC8]">|</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleClearSubjectsForBatch(b.id)}
+                                  className="text-[10px] font-semibold text-[#94A3B8] hover:underline"
+                                >
+                                  Clear
+                                </button>
                               </div>
                             )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  })
+
+                          {/* Subjects list for this batch */}
+                          {isBatchSelected && (
+                            <div className="mt-3 pt-3 border-t border-[#F1F5F9] pl-6 space-y-2">
+                              <div className="text-[11px] font-bold text-[#64748B]">
+                                Subjects taught by this trainer:
+                              </div>
+
+                              {batchSubjects.length === 0 ? (
+                                <div className="text-[11px] text-[#94A3B8] italic">
+                                  No distinct subjects configured in this batch. Trainer will have general batch access.
+                                </div>
+                              ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {batchSubjects.map((bs) => {
+                                    const isSubjectSelected = selectedSubjectsForBatch.includes(bs.subjectId);
+                                    return (
+                                      <label
+                                        key={bs.id}
+                                        className={`flex items-center gap-2 p-2 rounded-xl border text-xs cursor-pointer transition ${isSubjectSelected
+                                            ? 'bg-white border-[#8D6E63] text-[#0F172A] font-semibold shadow-xs'
+                                            : 'bg-[#F8FAFC]/60 border-transparent text-[#64748B]'
+                                          }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={isSubjectSelected}
+                                          onChange={() => handleToggleSubject(b.id, bs.subjectId)}
+                                          className="w-3.5 h-3.5 rounded text-[#006FFF] border-[#E2E8F0] focus:ring-[#006FFF]/20 cursor-pointer"
+                                        />
+                                        <span className="truncate">
+                                          {bs.subject.name}
+                                          {bs.subject.code ? ` (${bs.subject.code})` : ''}
+                                        </span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
                 )}
               </div>
 

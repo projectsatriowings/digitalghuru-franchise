@@ -857,6 +857,52 @@ export async function createFranchise(req: AuthenticatedRequest, res: Response) 
           attachedBranches = [newInst];
         }
 
+        // If no branch was explicitly linked or created, automatically create the primary campus branch
+        if (attachedBranches.length === 0) {
+          const count = await tx.institute.count();
+          let branchCode = `INS-${String(count + 1).padStart(3, '0')}`;
+          let exists = await tx.institute.findUnique({ where: { code: branchCode } });
+          let offset = 1;
+          while (exists) {
+            branchCode = `INS-${String(count + 1 + offset).padStart(3, '0')}`;
+            exists = await tx.institute.findUnique({ where: { code: branchCode } });
+            offset++;
+          }
+          const defaultBranch = await tx.institute.create({
+            data: {
+              name: `${franchise.name} - Main Campus`,
+              code: branchCode,
+              city: data.city?.trim() || 'Chennai',
+              state: data.state?.trim() || 'Tamil Nadu',
+              address: data.address?.trim() || 'Main Campus Road',
+              postalCode: data.postalCode?.trim() || '600001',
+              phone: cleanPhone,
+              email: normalizedEmail,
+              franchiseId: franchise.id,
+              status: 'ACTIVE',
+            },
+            select: {
+              id: true,
+              code: true,
+              name: true,
+              city: true,
+              state: true,
+              status: true,
+              _count: { select: { students: true } },
+            },
+          });
+          // Also link the owner user as Academic Admin in this branch
+          await tx.instituteMembership.create({
+            data: {
+              instituteId: defaultBranch.id,
+              userId: ownerUser.id,
+              role: 'ACADEMIC_ADMIN',
+              isActive: true,
+            },
+          });
+          attachedBranches = [defaultBranch];
+        }
+
         return {
           franchise,
           agreement,

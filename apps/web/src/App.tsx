@@ -243,7 +243,7 @@ const AppContent: React.FC = () => {
                   <MonthlySettlements />
                 )}
 
-                {currentTab === 'franchise_courses' && (user.role === 'FRANCHISE_OWNER' || user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN') && (
+                {currentTab === 'franchise_courses' && (user.role === 'FRANCHISE_OWNER' || user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN') && (
                   <FranchiseCourses />
                 )}
 
@@ -251,11 +251,11 @@ const AppContent: React.FC = () => {
                   <FranchiseOwnerDashboard />
                 )}
 
-                {currentTab === 'academic_dashboard' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'STAFF' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
+                {currentTab === 'academic_dashboard' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'STAFF' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
                   <AcademicAdminDashboard onNavigateTab={(tab) => setCurrentTab(tab)} />
                 )}
 
-                {currentTab === 'staff' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <StaffManagement />}
+                {currentTab === 'staff' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <StaffManagement />}
 
                 {currentTab === 'staff_attendance' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
                   <StaffAttendanceAdmin onNavigateTab={(tab) => setCurrentTab(tab)} />
@@ -263,9 +263,9 @@ const AppContent: React.FC = () => {
 
                 {currentTab === 'my_attendance' && user.role === 'STAFF' && <StaffMyAttendance />}
 
-                {currentTab === 'students' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <StudentManagement />}
+                {currentTab === 'students' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <StudentManagement />}
 
-                {currentTab === 'academics' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
+                {currentTab === 'academics' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
                   <AcademicsManagement onNavigateTab={(tab) => setCurrentTab(tab)} />
                 )}
 
@@ -289,18 +289,18 @@ const AppContent: React.FC = () => {
 
                 {currentTab === 'homework' && (user.role === 'STAFF' || user.role === 'STUDENT' || user.role === 'FRANCHISE_OWNER') && <HomeworkManagement />}
 
-                {currentTab === 'exams' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'STAFF' || user.role === 'STUDENT' || user.role === 'FRANCHISE_OWNER') && <ExaminationsManagement />}
+                {currentTab === 'exams' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'STAFF' || user.role === 'STUDENT' || user.role === 'FRANCHISE_OWNER') && <ExaminationsManagement />}
 
                 {currentTab === 'question_generator' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'FRANCHISE_OWNER') && <QuestionGenerator />}
 
                 {currentTab === 'progress_reviews' && <ProgressReviewsManagement />}
 
-                {currentTab === 'recorded_sessions' && (user.role === 'FRANCHISE_OWNER' || user.role === 'STUDENT' || user.role === 'SUPER_ADMIN' || user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'STAFF') && (
+                {currentTab === 'recorded_sessions' && (user.role === 'FRANCHISE_OWNER' || user.role === 'STUDENT' || user.role === 'SUPER_ADMIN' || user.role === 'ACADEMIC_ADMIN' || user.role === 'STAFF') && (
                   <RecordedSessions onNavigateTab={(tab) => setCurrentTab(tab)} />
                 )}
 
-                {currentTab === 'messaging' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'STAFF' || user.role === 'FRANCHISE_OWNER') && <MessagingInbox />}
-                {currentTab === 'fees' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'BRANCH_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <FeesManagement />}
+                {currentTab === 'messaging' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'STAFF' || user.role === 'FRANCHISE_OWNER') && <MessagingInbox />}
+                {currentTab === 'fees' && (user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && <FeesManagement />}
               </div>
             </Suspense>
           </div>

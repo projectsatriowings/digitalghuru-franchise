@@ -381,6 +381,33 @@ async function createBatch(req, res) {
                 return res.status(409).json({ success: false, error: `Batch code '${code.trim()}' is already in use in this institute` });
             }
         }
+        // Validate course assignment to this franchise if courseId is specified
+        if (courseId && courseId.trim()) {
+            const course = await prisma_js_1.prisma.globalCourse.findUnique({
+                where: { id: courseId.trim() },
+                select: { id: true, title: true },
+            });
+            if (!course) {
+                return res.status(404).json({ success: false, error: 'Course not found' });
+            }
+            const branch = await prisma_js_1.prisma.institute.findUnique({
+                where: { id: instituteId },
+                select: { franchiseId: true },
+            });
+            if (branch?.franchiseId) {
+                const permitted = await prisma_js_1.prisma.franchiseCourseSelection.findFirst({
+                    where: {
+                        franchiseId: branch.franchiseId,
+                        courseId: courseId.trim(),
+                        isPermitted: true,
+                        isEnabled: true,
+                    },
+                });
+                if (!permitted) {
+                    return res.status(403).json({ success: false, error: 'This course is not assigned to or enabled for your franchise' });
+                }
+            }
+        }
         const batch = await prisma_js_1.prisma.batch.create({
             data: {
                 instituteId,
@@ -522,6 +549,32 @@ async function updateBatch(req, res) {
             });
             if (codeCollision) {
                 return res.status(409).json({ success: false, error: `Batch code '${code.trim()}' is already in use in this institute` });
+            }
+        }
+        if (courseId && courseId.trim()) {
+            const course = await prisma_js_1.prisma.globalCourse.findUnique({
+                where: { id: courseId.trim() },
+                select: { id: true, title: true },
+            });
+            if (!course) {
+                return res.status(404).json({ success: false, error: 'Course not found' });
+            }
+            const branch = await prisma_js_1.prisma.institute.findUnique({
+                where: { id: instituteId },
+                select: { franchiseId: true },
+            });
+            if (branch?.franchiseId) {
+                const permitted = await prisma_js_1.prisma.franchiseCourseSelection.findFirst({
+                    where: {
+                        franchiseId: branch.franchiseId,
+                        courseId: courseId.trim(),
+                        isPermitted: true,
+                        isEnabled: true,
+                    },
+                });
+                if (!permitted) {
+                    return res.status(403).json({ success: false, error: 'This course is not assigned to or enabled for your franchise' });
+                }
             }
         }
         const updated = await prisma_js_1.prisma.batch.update({
