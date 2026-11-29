@@ -919,12 +919,17 @@ export class CoursesService {
       const selection = c.franchiseSelections[0] || null;
       const isPermitted = Boolean(selection?.isPermitted);
       const isSelected = isPermitted && (selection?.isEnabled !== false);
+      const customPrice = selection?.localFeeOverride ? Number(selection.localFeeOverride) : null;
+      const masterPrice = Number(c.price || 0);
       return {
         ...c,
+        price: masterPrice,
+        basePrice: masterPrice,
+        effectivePrice: customPrice ?? masterPrice,
         isPermitted,
         permittedAt: selection?.permittedAt || null,
         isSelected,
-        franchiseCustomPrice: selection?.localFeeOverride ? Number(selection.localFeeOverride) : null,
+        franchiseCustomPrice: customPrice,
         activeEnrollmentsCount: c._count.enrollments,
       };
     });
