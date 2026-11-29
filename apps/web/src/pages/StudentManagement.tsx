@@ -45,14 +45,39 @@ import {
   ChevronDown,
   Globe,
   Building,
+  Building2,
+  MapPin,
   Laptop,
 } from 'lucide-react';
 
 export const StudentManagement: React.FC = () => {
   const { showToast } = useToast();
   const { user, activeInstitute, assignedBranches } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [students, setStudents] = useState<Student[]>([]);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [franchises, setFranchises] = useState<
+    Array<{
+      id: string;
+      name: string;
+      code: string;
+      branches?: Array<{
+        id: string;
+        code: string;
+        name: string;
+        city?: string;
+        status?: string;
+      }>;
+    }>
+  >([]);
+  const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [paginationInfo, setPaginationInfo] = useState<{
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  } | null>(null);
   const [franchiseContext, setFranchiseContext] = useState<{ id: string; name: string; code: string } | null>(null);
   const [enabledGlobalCourses, setEnabledGlobalCourses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -778,9 +803,27 @@ Please keep this login and password safe. Use your registered mobile number and 
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Load franchises list for Super Admin central filter
+  useEffect(() => {
+    if (isSuperAdmin) {
+      apiFetch('/franchises')
+        .then((res: any) => {
+          if (res.success && Array.isArray(res.data?.franchises)) {
+            setFranchises(res.data.franchises);
+          }
+        })
+        .catch((err: any) => console.error('Failed to load franchises for student filter:', err));
+    }
+  }, [isSuperAdmin]);
+
   // Load batches once per institute context
   const loadBatches = async () => {
     try {
+      // In Super Admin consolidated view (ALL branches), batches are branch-specific and shouldn't trigger global errors
+      if (isSuperAdmin && (!activeInstitute || activeInstitute.id === 'ALL')) {
+        setBatches([]);
+        return;
+      }
       const effectiveInstId =
         activeInstitute && activeInstitute.id !== 'ALL'
           ? activeInstitute.id
@@ -824,15 +867,21 @@ Please keep this login and password safe. Use your registered mobile number and 
       const query = new URLSearchParams({
         search: debouncedSearch.trim().replace(/\s+/g, ' '),
         includeOnline: learningModeFilter === 'OFFLINE' ? 'false' : 'true',
+        page: String(currentPage),
+        limit: '25',
         ...(statusFilter && statusFilter !== 'ALL' ? { status: statusFilter } : {}),
         ...(learningModeFilter && learningModeFilter !== 'ALL' ? { learningMode: learningModeFilter } : {}),
         ...(batchFilter ? { batchId: batchFilter } : {}),
         ...(subjectFilter ? { subjectId: subjectFilter } : {}),
+        ...(isSuperAdmin && selectedFranchiseId && selectedFranchiseId !== 'ALL' ? { franchiseId: selectedFranchiseId } : {}),
       });
 
       const studentsRes = await apiFetch(`/students?${query.toString()}`, { skipCache: true });
       if (seq === requestSeq.current) {
         setStudents(studentsRes.data?.students || []);
+        if (studentsRes.data?.pagination) {
+          setPaginationInfo(studentsRes.data.pagination);
+        }
       }
     } catch (err: any) {
       if (seq === requestSeq.current) {
@@ -850,11 +899,16 @@ Please keep this login and password safe. Use your registered mobile number and 
   useEffect(() => {
     loadBatches();
     loadFranchiseCourses();
-  }, [activeInstitute?.id, assignedBranches, user?.role]);
+  }, [activeInstitute?.id, assignedBranches, user?.role, isSuperAdmin]);
+
+  // Reset pagination to page 1 on filter or search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, statusFilter, learningModeFilter, batchFilter, subjectFilter, selectedFranchiseId]);
 
   useEffect(() => {
     fetchData();
-  }, [debouncedSearch, statusFilter, learningModeFilter, batchFilter, subjectFilter, activeInstitute?.id]);
+  }, [debouncedSearch, statusFilter, learningModeFilter, batchFilter, subjectFilter, activeInstitute?.id, selectedFranchiseId, currentPage]);
 
   useEffect(() => {
     if (showAdmitModal) {
@@ -1329,8 +1383,21 @@ Please keep this login and password safe. Use your registered mobile number and 
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#0F172A]">Student Admissions & Management</h1>
-          <p className="text-sm text-[#64748B] mt-1">Enrollment, student lifecycle, and academic batch tracking</p>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-extrabold text-[#0F172A]">
+              {isSuperAdmin ? 'Central Student Directory' : 'Student Admissions & Management'}
+            </h1>
+            {isSuperAdmin && (
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-50 text-[#006FFF] border border-blue-200">
+                HQ Platform View
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-[#64748B] mt-1">
+            {isSuperAdmin
+              ? 'Consolidated view of all enrolled students across all franchise network locations'
+              : 'Enrollment, student lifecycle, and academic batch tracking'}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -1429,6 +1496,26 @@ Please keep this login and password safe. Use your registered mobile number and 
           </div>
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {isSuperAdmin && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-[#64748B] font-semibold flex items-center gap-1">
+                  <Building2 className="w-3.5 h-3.5 text-amber-500" /> Franchise:
+                </span>
+                <select
+                  value={selectedFranchiseId}
+                  onChange={(e) => setSelectedFranchiseId(e.target.value)}
+                  className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
+                >
+                  <option value="ALL">All Franchise Centers</option>
+                  {franchises.map((fr) => (
+                    <option key={fr.id} value={fr.id}>
+                      {fr.name} ({fr.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-[#64748B] font-semibold">Batch:</span>
               <select
@@ -1471,9 +1558,20 @@ Please keep this login and password safe. Use your registered mobile number and 
               <tr className="border-b border-[#E2E8F0] text-[#64748B] bg-[#F8FAFC] uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-3.5 font-bold">Student Name</th>
                 <th className="py-3 px-3 font-bold whitespace-nowrap">Admission No</th>
-                <th className="py-3 px-3 font-bold">Subjects & Global LMS</th>
-                <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[190px]">Batch / Mode</th>
-                <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[150px]">Linked Guardians</th>
+                {isSuperAdmin ? (
+                  <>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap">Contact Info</th>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap">Franchise Center</th>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap">Campus Branch</th>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[170px]">Course &amp; Batch</th>
+                  </>
+                ) : (
+                  <>
+                    <th className="py-3 px-3 font-bold">Subjects &amp; Global LMS</th>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[190px]">Batch / Mode</th>
+                    <th className="py-3 px-3 font-bold whitespace-nowrap min-w-[150px]">Linked Guardians</th>
+                  </>
+                )}
                 <th className="py-3 px-2 font-bold text-center whitespace-nowrap">Status</th>
                 <th className="py-3 px-3 font-bold text-right w-14">Actions</th>
               </tr>
@@ -1481,7 +1579,7 @@ Please keep this login and password safe. Use your registered mobile number and 
             <tbody className="divide-y divide-[#EFEBE9]">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#64748B]">
+                  <td colSpan={isSuperAdmin ? 8 : 7} className="py-8 text-center text-[#64748B]">
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin text-[#94A3B8]" />
                       <span>Loading student directory...</span>
@@ -1490,7 +1588,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                 </tr>
               ) : fetchError ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center">
+                  <td colSpan={isSuperAdmin ? 8 : 7} className="py-8 text-center">
                     <p className="text-red-700 text-sm font-semibold">{fetchError}</p>
                     <button
                       onClick={() => setDebouncedSearch((s) => s)}
@@ -1502,7 +1600,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                 </tr>
               ) : students.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#64748B]">No student records match the filters.</td>
+                  <td colSpan={isSuperAdmin ? 8 : 7} className="py-8 text-center text-[#64748B]">No student records match the filters.</td>
                 </tr>
               ) : (
                 students.map((student, index) => {
@@ -1546,128 +1644,263 @@ Please keep this login and password safe. Use your registered mobile number and 
                           {student.admissionNumber}
                         </span>
                       </td>
-                      <td
-                        className="py-3 px-3 text-[#475569]"
-                        onClick={() => setSelectedStudentId(student.id)}
-                      >
-                        <div className="space-y-1 max-w-[190px]">
-                          <div
-                            className="truncate"
-                            title={subjectText || 'General Curriculum'}
+
+                      {isSuperAdmin ? (
+                        <>
+                          {/* Contact Info (Email & Phone) */}
+                          <td
+                            className="py-3 px-3 text-[#475569]"
+                            onClick={() => setSelectedStudentId(student.id)}
                           >
-                            {subjectText || (
-                              lmsList.length === 0 ? <span className="text-[#94A3B8] italic">General Curriculum</span> : null
-                            )}
-                          </div>
-                          {lmsList.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {lmsList.slice(0, 2).map((ce) => (
-                                <span
-                                  key={ce.id}
-                                  title={`${ce.course?.title} (${ce.mode})`}
-                                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate max-w-[175px] ${ce.mode === 'ONLINE'
-                                      ? 'bg-sky-50 text-sky-700 border-sky-200'
-                                      : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                    }`}
-                                >
-                                  <BookOpen className="w-2.5 h-2.5 shrink-0" />
-                                  <span className="truncate">{ce.course?.title}</span>
-                                </span>
-                              ))}
-                              {lmsList.length > 2 && (
-                                <span className="text-[10px] text-[#64748B] font-semibold">+{lmsList.length - 2} more</span>
+                            <div className="space-y-0.5 text-xs">
+                              {student.user?.email ? (
+                                <div className="flex items-center gap-1.5 text-slate-700 truncate max-w-[180px]" title={student.user.email}>
+                                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                  <span className="truncate">{student.user.email}</span>
+                                </div>
+                              ) : null}
+                              {(student.user?.phone || student.phone) ? (
+                                <div className="flex items-center gap-1.5 text-slate-500 text-[11px]">
+                                  <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>{student.user?.phone || student.phone}</span>
+                                </div>
+                              ) : (
+                                !student.user?.email && <span className="text-slate-400 italic text-[11px]">No contact info</span>
                               )}
                             </div>
-                          )}
-                        </div>
-                      </td>
-                      <td
-                        className="py-3 px-3 text-[#475569]"
-                        onClick={() => setSelectedStudentId(student.id)}
-                      >
-                        <div className="flex flex-wrap items-center gap-1.5 min-w-[180px] max-w-[260px]">
-                          {(() => {
-                            const activeBatchList = (student.enrollments || [])
-                              .filter((e: any) => e.isActive !== false && e.batch?.name)
-                              .filter((e: any) => {
-                                if (batches.length > 0) {
-                                  return batches.some((b) => b.id === e.batch?.id || b.id === e.batchId);
-                                }
-                                return true;
-                              });
-                            const uniqueBatches = Array.from(
-                              new Map(activeBatchList.map((e: any) => [e.batch.id, e.batch.name])).entries()
-                            );
+                          </td>
 
-                            if (uniqueBatches.length > 0) {
+                          {/* Franchise Center */}
+                          <td
+                            className="py-3 px-3"
+                            onClick={() => setSelectedStudentId(student.id)}
+                          >
+                            {(() => {
+                              const frName = student.franchise?.name || (student.institute as any)?.franchise?.name || 'Central Platform';
+                              const frCode = student.franchise?.code || (student.institute as any)?.franchise?.code || '';
                               return (
-                                <>
-                                  {uniqueBatches.map(([bId, bName]) => {
-                                    const isUserBatch = batches.some((b) => b.id === bId);
-                                    return (
-                                      <span
-                                        key={bId}
-                                        title={`Batch: ${bName}`}
-                                        className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border shadow-xs max-w-full ${isUserBatch
-                                            ? 'bg-amber-100 text-[#0F172A] border-amber-300 font-bold'
-                                            : 'bg-[#F8FAFC] text-[#006FFF] border-[#E2E8F0]'
-                                          }`}
-                                      >
-                                        <span className="truncate max-w-[220px]">{bName}</span>
-                                      </span>
-                                    );
-                                  })}
-                                  {lmsList.some((ce) => ce.mode === 'OFFLINE') && (
-                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 whitespace-nowrap">
-                                      OFFLINE + LMS
+                                <div className="space-y-0.5 max-w-[180px]">
+                                  <div className="flex items-center gap-1.5 text-slate-900 font-semibold text-xs truncate" title={frName}>
+                                    <Building2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                    <span className="truncate">{frName}</span>
+                                  </div>
+                                  {frCode && (
+                                    <span className="text-[10px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-mono font-medium">
+                                      {frCode}
                                     </span>
                                   )}
-                                </>
+                                </div>
                               );
-                            }
+                            })()}
+                          </td>
 
-                            if (!student.instituteId) {
-                              return (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold whitespace-nowrap">
-                                  <Globe className="w-3 h-3" /> Online Direct
-                                </span>
-                              );
-                            }
-
-                            return (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenAssignBatchModal(student);
-                                }}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold transition whitespace-nowrap"
-                                title="Assign to batch"
-                              >
-                                <Plus className="w-3 h-3" /> Assign Batch
-                              </button>
-                            );
-                          })()}
-                        </div>
-                      </td>
-                      <td
-                        className="py-3 px-3 text-[#475569]"
-                        onClick={() => setSelectedStudentId(student.id)}
-                      >
-                        {student.parentRelations && student.parentRelations.length > 0 ? (
-                          <span
-                            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#F8FAFC] text-[#006FFF] text-[11px] border border-[#E2E8F0] truncate max-w-[170px]"
-                            title={`${student.parentRelations[0].parent.user.fullName} (${student.parentRelations[0].relation})`}
+                          {/* Campus Branch */}
+                          <td
+                            className="py-3 px-3"
+                            onClick={() => setSelectedStudentId(student.id)}
                           >
-                            <UserCheck className="w-3 h-3 text-sky-700 shrink-0" />
-                            <span className="truncate">
-                              {student.parentRelations[0].parent.user.fullName} ({student.parentRelations[0].relation})
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="text-amber-800 text-[11px] italic bg-amber-50 px-2 py-0.5 rounded border border-amber-200 whitespace-nowrap">No guardian</span>
-                        )}
-                      </td>
+                            {student.institute?.name ? (
+                              <div className="space-y-0.5 max-w-[170px]">
+                                <div className="flex items-center gap-1.5 text-slate-700 text-xs font-medium truncate" title={student.institute.name}>
+                                  <Building className="w-3.5 h-3.5 text-sky-500 shrink-0" />
+                                  <span className="truncate">{student.institute.name}</span>
+                                </div>
+                                {student.institute.code && (
+                                  <span className="text-[10px] text-slate-400 font-mono block">
+                                    Branch: {student.institute.code}
+                                  </span>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold whitespace-nowrap">
+                                <Globe className="w-3 h-3" /> Online Direct
+                              </span>
+                            )}
+                          </td>
+
+                          {/* Course & Batch */}
+                          <td
+                            className="py-3 px-3 text-[#475569]"
+                            onClick={() => setSelectedStudentId(student.id)}
+                          >
+                            <div className="space-y-1 max-w-[200px]">
+                              {/* Batches */}
+                              {(() => {
+                                const activeBatches = (student.enrollments || [])
+                                  .filter((e: any) => e.isActive !== false && e.batch?.name);
+                                const uniqueBatches = Array.from(new Set(activeBatches.map((e: any) => e.batch.name)));
+                                if (uniqueBatches.length > 0) {
+                                  return (
+                                    <div className="flex flex-wrap gap-1">
+                                      {uniqueBatches.map((bName: any) => (
+                                        <span
+                                          key={bName}
+                                          className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200 truncate max-w-[190px]"
+                                          title={`Batch: ${bName}`}
+                                        >
+                                          {bName}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  );
+                                }
+                                return null;
+                              })()}
+
+                              {/* Courses */}
+                              {lmsList.length > 0 ? (
+                                <div className="flex flex-wrap gap-1">
+                                  {lmsList.slice(0, 2).map((ce) => (
+                                    <span
+                                      key={ce.id}
+                                      title={`${ce.course?.title} (${ce.mode})`}
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate max-w-[180px] ${
+                                        ce.mode === 'ONLINE'
+                                          ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                          : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                      }`}
+                                    >
+                                      <BookOpen className="w-2.5 h-2.5 shrink-0" />
+                                      <span className="truncate">{ce.course?.title}</span>
+                                    </span>
+                                  ))}
+                                  {lmsList.length > 2 && (
+                                    <span className="text-[10px] text-slate-400 font-semibold">+{lmsList.length - 2} more</span>
+                                  )}
+                                </div>
+                              ) : !student.enrollments?.some((e: any) => e.batch?.name) ? (
+                                <span className="text-slate-400 italic text-[11px]">No active course</span>
+                              ) : null}
+                            </div>
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td
+                            className="py-3 px-3 text-[#475569]"
+                            onClick={() => setSelectedStudentId(student.id)}
+                          >
+                            <div className="space-y-1 max-w-[190px]">
+                              <div
+                                className="truncate"
+                                title={subjectText || 'General Curriculum'}
+                              >
+                                {subjectText || (
+                                  lmsList.length === 0 ? <span className="text-[#94A3B8] italic">General Curriculum</span> : null
+                                )}
+                              </div>
+                              {lmsList.length > 0 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {lmsList.slice(0, 2).map((ce) => (
+                                    <span
+                                      key={ce.id}
+                                      title={`${ce.course?.title} (${ce.mode})`}
+                                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate max-w-[175px] ${ce.mode === 'ONLINE'
+                                          ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                          : 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                        }`}
+                                    >
+                                      <BookOpen className="w-2.5 h-2.5 shrink-0" />
+                                      <span className="truncate">{ce.course?.title}</span>
+                                    </span>
+                                  ))}
+                                  {lmsList.length > 2 && (
+                                    <span className="text-[10px] text-[#64748B] font-semibold">+{lmsList.length - 2} more</span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </td>
+                          <td
+                            className="py-3 px-3 text-[#475569]"
+                            onClick={() => setSelectedStudentId(student.id)}
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-[180px] max-w-[260px]">
+                              {(() => {
+                                const activeBatchList = (student.enrollments || [])
+                                  .filter((e: any) => e.isActive !== false && e.batch?.name)
+                                  .filter((e: any) => {
+                                    if (batches.length > 0) {
+                                      return batches.some((b) => b.id === e.batch?.id || b.id === e.batchId);
+                                    }
+                                    return true;
+                                  });
+                                const uniqueBatches = Array.from(
+                                  new Map(activeBatchList.map((e: any) => [e.batch.id, e.batch.name])).entries()
+                                );
+
+                                if (uniqueBatches.length > 0) {
+                                  return (
+                                    <>
+                                      {uniqueBatches.map(([bId, bName]) => {
+                                        const isUserBatch = batches.some((b) => b.id === bId);
+                                        return (
+                                          <span
+                                            key={bId}
+                                            title={`Batch: ${bName}`}
+                                            className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border shadow-xs max-w-full ${isUserBatch
+                                                ? 'bg-amber-100 text-[#0F172A] border-amber-300 font-bold'
+                                                : 'bg-[#F8FAFC] text-[#006FFF] border-[#E2E8F0]'
+                                              }`}
+                                          >
+                                            <span className="truncate max-w-[220px]">{bName}</span>
+                                          </span>
+                                        );
+                                      })}
+                                      {lmsList.some((ce) => ce.mode === 'OFFLINE') && (
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0 whitespace-nowrap">
+                                          OFFLINE + LMS
+                                        </span>
+                                      )}
+                                    </>
+                                  );
+                                }
+
+                                if (!student.instituteId) {
+                                  return (
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-700 text-[11px] font-bold whitespace-nowrap">
+                                      <Globe className="w-3 h-3" /> Online Direct
+                                    </span>
+                                  );
+                                }
+
+                                return (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenAssignBatchModal(student);
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-semibold transition whitespace-nowrap"
+                                    title="Assign to batch"
+                                  >
+                                    <Plus className="w-3 h-3" /> Assign Batch
+                                  </button>
+                                );
+                              })()}
+                            </div>
+                          </td>
+                          <td
+                            className="py-3 px-3 text-[#475569]"
+                            onClick={() => setSelectedStudentId(student.id)}
+                          >
+                            {student.parentRelations && student.parentRelations.length > 0 ? (
+                              <span
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#F8FAFC] text-[#006FFF] text-[11px] border border-[#E2E8F0] truncate max-w-[170px]"
+                                title={`${student.parentRelations[0].parent.user.fullName} (${student.parentRelations[0].relation})`}
+                              >
+                                <UserCheck className="w-3 h-3 text-sky-700 shrink-0" />
+                                <span className="truncate">
+                                  {student.parentRelations[0].parent.user.fullName} ({student.parentRelations[0].relation})
+                                </span>
+                              </span>
+                            ) : (
+                              <span className="text-amber-800 text-[11px] italic bg-amber-50 px-2 py-0.5 rounded border border-amber-200 whitespace-nowrap">No guardian</span>
+                            )}
+                          </td>
+                        </>
+                      )}
+
                       <td
                         className="py-3 px-2 text-center whitespace-nowrap"
                         onClick={() => setSelectedStudentId(student.id)}
@@ -1782,6 +2015,43 @@ Please keep this login and password safe. Use your registered mobile number and 
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Controls */}
+        {paginationInfo && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#F1F5F9] text-xs text-[#64748B]">
+            <div>
+              Showing <span className="font-semibold text-[#0F172A]">{students.length}</span> of{' '}
+              <span className="font-semibold text-[#0F172A]">{paginationInfo.total}</span> students
+              {isSuperAdmin && selectedFranchiseId !== 'ALL' && (
+                <span> (filtered by selected franchise)</span>
+              )}
+            </div>
+
+            {paginationInfo.totalPages > 1 && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1 || loading}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition font-medium cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" /> Previous
+                </button>
+                <span className="text-xs font-semibold px-2">
+                  Page {paginationInfo.page} of {paginationInfo.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= paginationInfo.totalPages || loading}
+                  onClick={() => setCurrentPage((p) => Math.min(paginationInfo.totalPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] disabled:opacity-40 disabled:cursor-not-allowed transition font-medium cursor-pointer"
+                >
+                  Next <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Admit Student Modal */}
