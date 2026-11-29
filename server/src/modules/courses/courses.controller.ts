@@ -40,43 +40,62 @@ async function authorizeFranchiseAccess(user: any, targetFranchiseId: string): P
   allowed: boolean;
   isBranchScoped: boolean;
   allowedInstituteIds: string[];
+  resolvedFranchiseId?: string;
 }> {
   if (!user) return { allowed: false, isBranchScoped: false, allowedInstituteIds: [] };
   if (user.role === UserRole.SUPER_ADMIN) {
-    return { allowed: true, isBranchScoped: false, allowedInstituteIds: [] };
+    return { allowed: true, isBranchScoped: false, allowedInstituteIds: [], resolvedFranchiseId: targetFranchiseId };
   }
 
   const userId = user.userId || user.id;
   if (!userId) return { allowed: false, isBranchScoped: false, allowedInstituteIds: [] };
 
+  let resolvedFid = targetFranchiseId;
+
   // Target franchise must be ACTIVE for non-Super Admin users
-  const targetFr = await prisma.franchise.findUnique({
-    where: { id: targetFranchiseId },
+  let targetFr = await prisma.franchise.findUnique({
+    where: { id: resolvedFid },
     select: { id: true, status: true, ownerUserId: true },
   });
+
+  // If not found directly, check if targetFranchiseId was an instituteId (campus branch)
+  if (!targetFr) {
+    const inst = await prisma.institute.findUnique({
+      where: { id: targetFranchiseId },
+      select: { franchiseId: true },
+    });
+    if (inst?.franchiseId) {
+      resolvedFid = inst.franchiseId;
+      targetFr = await prisma.franchise.findUnique({
+        where: { id: resolvedFid },
+        select: { id: true, status: true, ownerUserId: true },
+      });
+    }
+  }
+
   if (!targetFr || targetFr.status !== 'ACTIVE') {
     return { allowed: false, isBranchScoped: false, allowedInstituteIds: [] };
   }
 
   // Franchise owner owns their franchise(s)
   if (user.role === UserRole.FRANCHISE_OWNER) {
-    if (targetFr.ownerUserId === userId || user.franchiseId === targetFranchiseId) {
-      return { allowed: true, isBranchScoped: false, allowedInstituteIds: [] };
+    if (targetFr.ownerUserId === userId || user.franchiseId === resolvedFid) {
+      return { allowed: true, isBranchScoped: false, allowedInstituteIds: [], resolvedFranchiseId: resolvedFid };
     }
   }
 
-  // Branch/Academic Admin via active InstituteMembership
+  // Branch/Academic Admin and Staff via active InstituteMembership
   const memberships = await prisma.instituteMembership.findMany({
     where: { userId, isActive: true },
     include: { institute: { select: { id: true, franchiseId: true } } },
   });
 
   const matchingInstIds = memberships
-    .filter((m) => m.institute?.franchiseId === targetFranchiseId)
+    .filter((m) => m.institute?.franchiseId === resolvedFid)
     .map((m) => m.instituteId);
 
   if (matchingInstIds.length > 0) {
-    return { allowed: true, isBranchScoped: user.role !== UserRole.FRANCHISE_OWNER, allowedInstituteIds: matchingInstIds };
+    return { allowed: true, isBranchScoped: user.role !== UserRole.FRANCHISE_OWNER, allowedInstituteIds: matchingInstIds, resolvedFranchiseId: resolvedFid };
   }
 
   return { allowed: false, isBranchScoped: false, allowedInstituteIds: [] };
@@ -742,7 +761,8 @@ export async function listFranchiseCourses(req: Request, res: Response) {
     }
     const includeUnpermitted =
       user?.role === UserRole.SUPER_ADMIN && req.query.includeUnpermitted === 'true';
-    const courses = await CoursesService.listFranchiseCourses(franchiseId, { includeUnpermitted });
+    const resolvedFranchiseId = auth.resolvedFranchiseId || franchiseId;
+    const courses = await CoursesService.listFranchiseCourses(resolvedFranchiseId, { includeUnpermitted });
     res.json({ success: true, data: courses });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message || 'Failed to list franchise courses' });

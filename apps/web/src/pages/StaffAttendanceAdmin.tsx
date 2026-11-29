@@ -656,19 +656,17 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
       <div className="flex items-center p-1.5 bg-[#F1F5F9]/60 border border-[#E2E8F0]/80 rounded-2xl w-full sm:w-fit overflow-x-auto gap-1">
         <button
           onClick={() => setActiveTab('register')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'register'
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'register'
               ? 'bg-[#006FFF] text-white shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A] hover:bg-white/60'
-          }`}
+            }`}
         >
           <Users className="w-4 h-4" />
           <span>Daily Register</span>
           {summary && (
             <span
-              className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                activeTab === 'register' ? 'bg-white/20 text-white' : 'bg-[#D7CCC8] text-[#006FFF]'
-              }`}
+              className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${activeTab === 'register' ? 'bg-white/20 text-white' : 'bg-[#D7CCC8] text-[#006FFF]'
+                }`}
             >
               {summary.totalActiveStaff}
             </span>
@@ -677,11 +675,10 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
 
         <button
           onClick={() => setActiveTab('wfh')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 relative ${
-            activeTab === 'wfh'
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 relative ${activeTab === 'wfh'
               ? 'bg-[#006FFF] text-white shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A] hover:bg-white/60'
-          }`}
+            }`}
         >
           <Home className="w-4 h-4" />
           <span>WFH & Remote Work</span>
@@ -694,11 +691,10 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
 
         <button
           onClick={() => setActiveTab('settings')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'settings'
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'settings'
               ? 'bg-[#006FFF] text-white shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A] hover:bg-white/60'
-          }`}
+            }`}
         >
           <MapPin className="w-4 h-4" />
           <span>Geofence & Hours</span>
@@ -706,11 +702,10 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
 
         <button
           onClick={() => setActiveTab('monthly')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${
-            activeTab === 'monthly'
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shrink-0 ${activeTab === 'monthly'
               ? 'bg-[#006FFF] text-white shadow-xs'
               : 'text-[#64748B] hover:text-[#0F172A] hover:bg-white/60'
-          }`}
+            }`}
         >
           <FileSpreadsheet className="w-4 h-4" />
           <span>Monthly Reports</span>
@@ -1096,9 +1091,8 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                 <div className="text-[11px] text-sky-700/80 mt-1 font-medium">Shifts completed</div>
               </div>
 
-              <div className={`p-4 sm:p-5 rounded-2xl bg-white border shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between ${
-                wfhMetrics.pendingRequests > 0 ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-amber-200/80'
-              }`}>
+              <div className={`p-4 sm:p-5 rounded-2xl bg-white border shadow-2xs hover:shadow-sm transition-all flex flex-col justify-between ${wfhMetrics.pendingRequests > 0 ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-amber-200/80'
+                }`}>
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">Pending Requests</span>
                   <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
@@ -1258,59 +1252,62 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
             </div>
 
             <div className="p-6 space-y-5">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+              {/* Row 1: Authorization Scope (50%) & Duration / Date (50%) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                {/* Column 1: Authorization Scope */}
                 <div>
-                  <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
-                    Authorization Scope *
-                  </label>
+                  <div className="flex items-center justify-between mb-1.5 h-7">
+                    <label className="text-xs font-bold text-[#0F172A]">
+                      Authorization Scope <span className="text-rose-500">*</span>
+                    </label>
+                  </div>
                   <select
                     value={wfhScope}
                     onChange={(e) => setWfhScope(e.target.value as any)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                    className="w-full h-11 text-xs px-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                   >
                     <option value="INSTITUTE_WIDE">🏫 Institute-Wide (All Eligible Trainers)</option>
                     <option value="INDIVIDUAL">👤 Individual Trainer</option>
                     <option value="GROUP">👥 Selected Group of Trainers</option>
                   </select>
-                  <span className="text-[11px] text-[#94A3B8] mt-1 block">
+                  <p className="text-[11px] text-[#94A3B8] mt-1.5 h-4 leading-4 truncate">
                     {wfhScope === 'INSTITUTE_WIDE'
                       ? 'Applies to all active trainers in the academy.'
                       : wfhScope === 'INDIVIDUAL'
-                      ? 'Select one specific trainer.'
-                      : 'Choose specific trainers.'}
-                  </span>
+                        ? 'Select one specific trainer below.'
+                        : 'Choose specific trainers from the list below.'}
+                  </p>
                 </div>
 
-                <div className="md:col-span-2">
-                  <div className="flex items-center justify-between mb-1.5">
+                {/* Column 2: Date & Duration Mode */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5 h-7">
                     <label className="text-xs font-bold text-[#0F172A]">
-                      {wfhDurationType === 'SINGLE_DAY' ? 'Date *' : 'Dates (From / To) *'}
+                      {wfhDurationType === 'SINGLE_DAY' ? 'Date' : 'Dates (From / To)'} <span className="text-rose-500">*</span>
                     </label>
 
                     {/* Apple/Linear Styled Segmented Control */}
-                    <div className="inline-flex rounded-xl border border-[#E2E8F0] p-1 bg-[#FAF8F5]">
+                    <div className="inline-flex rounded-lg border border-[#E2E8F0] p-0.5 bg-[#FAF8F5]">
                       <button
                         type="button"
                         onClick={() => {
                           setWfhDurationType('SINGLE_DAY');
                           setWfhEndDate(wfhStartDate);
                         }}
-                        className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
-                          wfhDurationType === 'SINGLE_DAY'
+                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${wfhDurationType === 'SINGLE_DAY'
                             ? 'bg-[#006FFF] text-white shadow-xs'
                             : 'text-[#64748B] hover:text-[#0F172A]'
-                        }`}
+                          }`}
                       >
                         Single Day
                       </button>
                       <button
                         type="button"
                         onClick={() => setWfhDurationType('DATE_RANGE')}
-                        className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
-                          wfhDurationType === 'DATE_RANGE'
+                        className={`px-3 py-1 text-xs font-bold rounded-md transition-all ${wfhDurationType === 'DATE_RANGE'
                             ? 'bg-[#006FFF] text-white shadow-xs'
                             : 'text-[#64748B] hover:text-[#0F172A]'
-                        }`}
+                          }`}
                       >
                         Multiple Days
                       </button>
@@ -1328,16 +1325,16 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                             setWfhStartDate(e.target.value);
                             setWfhEndDate(e.target.value);
                           }}
-                          className="w-full text-xs pl-10 pr-3 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                          className="w-full h-11 text-xs pl-10 pr-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                         />
                       </div>
-                      <span className="text-[11px] text-[#94A3B8] mt-1 block">
+                      <p className="text-[11px] text-[#94A3B8] mt-1.5 h-4 leading-4 truncate">
                         Quick 1-day remote work permission.
-                      </span>
+                      </p>
                     </div>
                   ) : (
                     <div>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div className="relative">
                           <input
                             type="date"
@@ -1347,7 +1344,7 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                               setWfhStartDate(val);
                               if (wfhEndDate < val) setWfhEndDate(val);
                             }}
-                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                            className="w-full h-11 text-xs px-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                             title="Start Date"
                           />
                         </div>
@@ -1357,14 +1354,14 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                             value={wfhEndDate}
                             min={wfhStartDate}
                             onChange={(e) => setWfhEndDate(e.target.value)}
-                            className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                            className="w-full h-11 text-xs px-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                             title="End Date"
                           />
                         </div>
                       </div>
-                      <span className="text-[11px] text-[#94A3B8] mt-1 block">
+                      <p className="text-[11px] text-[#94A3B8] mt-1.5 h-4 leading-4 truncate">
                         Spans from start date through end date inclusive.
-                      </span>
+                      </p>
                     </div>
                   )}
                 </div>
@@ -1372,14 +1369,14 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
 
               {/* Scope = INDIVIDUAL Staff Selector */}
               {wfhScope === 'INDIVIDUAL' && (
-                <div>
-                  <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
-                    Select Trainer *
+                <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-200/80 space-y-1.5">
+                  <label className="block text-xs font-bold text-[#006FFF]">
+                    Select Specific Trainer <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={wfhStaffId}
                     onChange={(e) => setWfhStaffId(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                    className="w-full h-11 text-xs px-3.5 rounded-xl border border-blue-200 bg-white text-[#0F172A] font-semibold focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                   >
                     <option value="">-- Choose Trainer --</option>
                     {register.map((s) => (
@@ -1388,15 +1385,18 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                       </option>
                     ))}
                   </select>
+                  <p className="text-[11px] text-blue-600/80">
+                    Authorization will apply exclusively to this trainer's attendance record.
+                  </p>
                 </div>
               )}
 
               {/* Scope = GROUP Staff Checkbox List */}
               {wfhScope === 'GROUP' && (
-                <div className="space-y-2">
+                <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-200/80 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-[#0F172A]">
-                      Select Trainers for Group ({wfhSelectedStaffIds.length} selected) *
+                    <label className="text-xs font-bold text-[#006FFF]">
+                      Select Trainers for Group ({wfhSelectedStaffIds.length} selected) <span className="text-rose-500">*</span>
                     </label>
                     <div className="flex gap-2 text-xs">
                       <button
@@ -1406,7 +1406,7 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                       >
                         Select All
                       </button>
-                      <span>•</span>
+                      <span className="text-slate-300">•</span>
                       <button
                         type="button"
                         onClick={() => setWfhSelectedStaffIds([])}
@@ -1417,17 +1417,16 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                     </div>
                   </div>
 
-                  <div className="max-h-48 overflow-y-auto p-3 rounded-2xl border border-[#E2E8F0] bg-[#FAF8F5] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  <div className="max-h-48 overflow-y-auto p-3 rounded-xl border border-blue-200 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {register.map((s) => {
                       const isChecked = wfhSelectedStaffIds.includes(s.staffId);
                       return (
                         <label
                           key={s.staffId}
-                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer text-xs transition-all ${
-                            isChecked
-                              ? 'bg-[#006FFF] text-white border-[#006FFF] shadow-2xs'
-                              : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#8D6E63]'
-                          }`}
+                          className={`flex items-center gap-2.5 p-2.5 rounded-xl border cursor-pointer text-xs transition-all ${isChecked
+                              ? 'bg-[#006FFF] text-white border-[#006FFF] shadow-xs'
+                              : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:border-[#006FFF]/40'
+                            }`}
                         >
                           <input
                             type="checkbox"
@@ -1439,11 +1438,11 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                                 setWfhSelectedStaffIds((prev) => prev.filter((id) => id !== s.staffId));
                               }
                             }}
-                            className="rounded text-[#006FFF] focus:ring-0 w-4 h-4 accent-[#4E342E]"
+                            className="rounded text-[#006FFF] focus:ring-0 w-4 h-4 accent-[#006FFF]"
                           />
                           <div className="truncate">
                             <div className="font-bold truncate">{s.fullName}</div>
-                            <div className={`text-[10px] ${isChecked ? 'text-stone-200' : 'text-[#94A3B8]'}`}>
+                            <div className={`text-[10px] ${isChecked ? 'text-blue-100' : 'text-[#94A3B8]'}`}>
                               {s.employeeCode || 'TRAINER'} • {s.designation || 'Trainer'}
                             </div>
                           </div>
@@ -1454,13 +1453,18 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Row 2: Reason Category (50%) & Reason & Explanation (50%) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
                 <div>
-                  <label className="block text-xs font-bold text-[#0F172A] mb-1.5">Reason Category *</label>
+                  <div className="flex items-center justify-between mb-1.5 h-7">
+                    <label className="text-xs font-bold text-[#0F172A]">
+                      Reason Category <span className="text-rose-500">*</span>
+                    </label>
+                  </div>
                   <select
                     value={wfhReasonCategory}
                     onChange={(e) => setWfhReasonCategory(e.target.value)}
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                    className="w-full h-11 text-xs px-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] font-semibold focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                   >
                     <option value="WEATHER_DISRUPTION">🌧️ Heavy Rain / Cyclone / Weather Disruption</option>
                     <option value="ONLINE_CLASSES">💻 Scheduled Online Teaching Day</option>
@@ -1469,32 +1473,52 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                     <option value="MANAGEMENT_APPROVAL">🏛️ Academic Management Administrative Approval</option>
                     <option value="OTHER">⚙️ Other Operational Justification</option>
                   </select>
+                  <p className="text-[11px] text-[#94A3B8] mt-1.5 h-4 leading-4 truncate">
+                    Classifies the attendance policy exception.
+                  </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F172A] mb-1.5">Reason & Explanation *</label>
+                  <div className="flex items-center justify-between mb-1.5 h-7">
+                    <label className="text-xs font-bold text-[#0F172A]">
+                      Reason & Explanation <span className="text-rose-500">*</span>
+                    </label>
+                  </div>
                   <input
                     type="text"
                     value={wfhReason}
                     onChange={(e) => setWfhReason(e.target.value)}
-                    placeholder="e.g. Red alert issued by Met dept, conducting morning theory sessions online"
-                    className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                    placeholder="e.g. Red alert issued by Met dept, conducting morning theory sessions"
+                    className="w-full h-11 text-xs px-3.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20 font-medium"
                   />
+                  <p className="text-[11px] text-[#94A3B8] mt-1.5 h-4 leading-4 truncate">
+                    Official justification recorded in the audit log.
+                  </p>
                 </div>
               </div>
 
+              {/* Row 3: Optional Notes / Instructions */}
               <div>
-                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">Optional Notes / Instructions</label>
+                <label className="block text-xs font-bold text-[#0F172A] mb-1.5">
+                  Optional Notes / Instructions
+                </label>
                 <textarea
                   value={wfhNotes}
                   onChange={(e) => setWfhNotes(e.target.value)}
                   rows={2}
                   placeholder="Internal academic admin notes or online class delivery guidelines..."
-                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20/10"
+                  className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] text-[#0F172A] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#006FFF]/20"
                 />
               </div>
 
-              <div className="flex justify-end pt-2">
+              {/* Bottom Action Footer */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-[#E2E8F0]/60">
+                <div className="text-xs text-[#64748B] flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#006FFF]" />
+                  <span>
+                    Granting for: <strong className="text-[#0F172A]">{activeInstitute?.name || 'Main Campus'}</strong>
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
@@ -1512,7 +1536,7 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                     }
                     setWfhConfirmModal(true);
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-[#006FFF] hover:bg-[#0058D4] text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all flex items-center gap-2"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#006FFF] hover:bg-[#0058D4] text-white text-xs font-bold shadow-xs hover:shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>Authorize Work From Home</span>
@@ -2053,13 +2077,12 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                         <td className="py-3.5 px-4 text-right font-mono font-bold">{row.totalHours} hrs</td>
                         <td className="py-3.5 px-5 text-right">
                           <span
-                            className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${
-                              row.attendancePercentage >= 90
+                            className={`inline-block px-2.5 py-1 rounded-full text-xs font-bold ${row.attendancePercentage >= 90
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : row.attendancePercentage >= 75
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-rose-100 text-rose-800'
-                            }`}
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
                           >
                             {row.attendancePercentage}%
                           </span>
@@ -2337,8 +2360,8 @@ export const StaffAttendanceAdmin: React.FC<StaffAttendanceAdminProps> = () => {
                     {wfhScope === 'INSTITUTE_WIDE'
                       ? `Institute-Wide (${register.length} eligible trainers affected)`
                       : wfhScope === 'GROUP'
-                      ? `Group (${wfhSelectedStaffIds.length} trainers)`
-                      : 'Individual Trainer'}
+                        ? `Group (${wfhSelectedStaffIds.length} trainers)`
+                        : 'Individual Trainer'}
                   </span>
                 </div>
                 <div className="flex justify-between">
