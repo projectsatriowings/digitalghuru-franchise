@@ -30,6 +30,7 @@ import {
   ChevronRight,
   ChevronLeft,
   Check,
+  Lock,
 } from 'lucide-react';
 
 const STEP_DEFINITIONS = [
@@ -260,6 +261,28 @@ export const QuestionGenerator: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {/* DEVELOPER STAGING MODE BANNER */}
+      <div className="no-print bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-900 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+            <Lock className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold text-amber-950 uppercase tracking-wider">
+                Developer Mode Active
+              </span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-amber-500 text-white">
+                STAGED FOR PHASE 2
+              </span>
+            </div>
+            <p className="text-xs text-amber-800/90 mt-0.5">
+              This workflow is currently hidden from standard users. Press <kbd className="px-1.5 py-0.5 rounded bg-white text-amber-950 border border-amber-300 font-mono text-[10px] font-bold">Ctrl+Shift+D</kbd> anytime to lock or deactivate developer mode.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* MODULE HEADER BAR */}
       <div className="no-print flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white border border-[#E2E8F0] p-5 sm:p-6 rounded-3xl shadow-sm">
         <div className="flex items-center gap-3.5">
