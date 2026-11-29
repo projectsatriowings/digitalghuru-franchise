@@ -367,7 +367,13 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
               <span className="text-slate-400">Academic Roster</span>
-              <span className="font-semibold text-sky-700">Multi-tenant LMS</span>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('students')}
+                className="text-sky-700 font-bold hover:underline cursor-pointer"
+              >
+                View Student Directory &rarr;
+              </button>
             </div>
           </div>
         </div>

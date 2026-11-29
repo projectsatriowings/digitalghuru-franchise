@@ -110,6 +110,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Users className="w-5 h-5 shrink-0 text-sky-400" /> Trainer Directory
             </button>
+            <button
+              onClick={() => handleSelect('students')}
+              className={navItemClass('students')}
+            >
+              <GraduationCap className="w-5 h-5 shrink-0 text-amber-400" /> Student Directory
+            </button>
           </>
         )}
 
