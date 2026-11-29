@@ -53,7 +53,20 @@ export const StaffManagement: React.FC = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [franchises, setFranchises] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [franchises, setFranchises] = useState<
+    Array<{
+      id: string;
+      name: string;
+      code: string;
+      branches?: Array<{
+        id: string;
+        code: string;
+        name: string;
+        city?: string;
+        status?: string;
+      }>;
+    }>
+  >([]);
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
   const [openMenuStaffId, setOpenMenuStaffId] = useState<string | null>(null);
 
@@ -482,14 +495,12 @@ export const StaffManagement: React.FC = () => {
               : 'Manage trainers, trainer profiles, and login credentials'}
           </p>
         </div>
-        {!isSuperAdmin && (
-          <button
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 bg-[#006FFF] hover:bg-[#0058D4] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-[#006FFF]/20 transition-all self-start cursor-pointer"
-          >
-            <Plus className="w-4 h-4" /> Add New Trainer
-          </button>
-        )}
+        <button
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex items-center gap-2 bg-[#006FFF] hover:bg-[#0058D4] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-md shadow-[#006FFF]/20 transition-all self-start cursor-pointer"
+        >
+          <Plus className="w-4 h-4" /> Add New Trainer
+        </button>
       </div>
 
       {/* Directory Table */}
@@ -798,6 +809,8 @@ export const StaffManagement: React.FC = () => {
         onClose={() => setShowAddModal(false)}
         batches={batches}
         activeInstituteCode={activeInstitute?.code}
+        isSuperAdmin={isSuperAdmin}
+        franchises={franchises}
         onSuccess={(newStaff, creds) => {
           setShowAddModal(false);
           setCreatedStaffId(newStaff.id);

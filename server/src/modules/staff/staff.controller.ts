@@ -65,6 +65,8 @@ export const createStaffSchema = z.object({
   batchIds: z.array(z.string().uuid()).optional(),
   avatarUrl: z.string().optional().nullable(),
   photoUrl: z.string().optional().nullable(),
+  franchiseId: z.string().uuid().optional().nullable(),
+  instituteId: z.string().uuid().optional().nullable(),
 
   // Personal Details
   dob: z.string().optional().nullable(),
@@ -320,7 +322,10 @@ export async function listStaff(req: AuthenticatedRequest, res: Response) {
  */
 export async function getNextEmployeeCodeHandler(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
+    let instituteId = req.instituteId;
+    if (req.user?.role === 'SUPER_ADMIN' && req.query.instituteId) {
+      instituteId = req.query.instituteId as string;
+    }
     if (!instituteId) {
       return res.status(400).json({ success: false, error: 'Institute context required' });
     }
@@ -340,11 +345,6 @@ export async function getNextEmployeeCodeHandler(req: AuthenticatedRequest, res:
  */
 export async function createStaff(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
-    if (!instituteId) {
-      return res.status(400).json({ success: false, error: 'Institute context required' });
-    }
-
     const parse = createStaffSchema.safeParse(req.body);
     if (!parse.success) {
       return res.status(400).json({
@@ -354,6 +354,89 @@ export async function createStaff(req: AuthenticatedRequest, res: Response) {
     }
 
     const data = parse.data;
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    const bodyFranchiseId = data.franchiseId;
+    const bodyInstituteId = data.instituteId;
+
+    let targetInstituteId: string;
+
+    if (isSuperAdmin) {
+      // Super Admin: Franchise Center and Campus Branch are mandatory
+      const franchiseId = bodyFranchiseId;
+      const branchId = bodyInstituteId || req.instituteId;
+
+      if (!franchiseId) {
+        return res.status(400).json({
+          success: false,
+          error: 'Franchise Center is required for trainer creation',
+        });
+      }
+
+      if (!branchId) {
+        return res.status(400).json({
+          success: false,
+          error: 'Campus Branch is required for trainer creation',
+        });
+      }
+
+      // Verify the franchise exists
+      const franchise = await prisma.franchise.findUnique({
+        where: { id: franchiseId },
+        select: { id: true, name: true, code: true, status: true },
+      });
+      if (!franchise) {
+        return res.status(404).json({
+          success: false,
+          error: 'Selected franchise center does not exist',
+        });
+      }
+
+      // Verify the institute exists and belongs to the specified franchise
+      const institute = await prisma.institute.findUnique({
+        where: { id: branchId },
+        select: { id: true, name: true, code: true, franchiseId: true },
+      });
+      if (!institute) {
+        return res.status(404).json({
+          success: false,
+          error: 'Selected campus branch does not exist',
+        });
+      }
+
+      if (institute.franchiseId !== franchiseId) {
+        return res.status(400).json({
+          success: false,
+          error: 'The selected campus branch does not belong to the selected franchise center',
+        });
+      }
+
+      targetInstituteId = branchId;
+    } else {
+      // Franchisee or other role: strictly scoped to authorized institute context
+      const authInstituteId = req.instituteId;
+      if (!authInstituteId) {
+        return res.status(400).json({ success: false, error: 'Institute context required' });
+      }
+
+      // Security check: non-Super Admin must not be able to override instituteId or franchiseId
+      if (bodyInstituteId && bodyInstituteId !== authInstituteId) {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden: You do not have permission to create trainers for another institute or franchise',
+        });
+      }
+
+      if (bodyFranchiseId && req.franchiseId && bodyFranchiseId !== req.franchiseId) {
+        return res.status(403).json({
+          success: false,
+          error: 'Forbidden: You do not have permission to create trainers for another franchise',
+        });
+      }
+
+      targetInstituteId = authInstituteId;
+    }
+
+    const instituteId = targetInstituteId;
     const email = data.email.trim().toLowerCase();
 
     // Check unique email
@@ -1137,7 +1220,10 @@ export async function resetStaffPassword(req: AuthenticatedRequest, res: Respons
  */
 export async function uploadStaffPhoto(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
+    let instituteId = req.instituteId;
+    if (req.user?.role === 'SUPER_ADMIN' && !instituteId && req.query.instituteId) {
+      instituteId = req.query.instituteId as string;
+    }
     if (!instituteId) {
       return res.status(403).json({ success: false, error: 'Institute context required' });
     }
