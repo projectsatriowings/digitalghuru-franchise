@@ -887,7 +887,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
 
               <div className="text-xs text-[#64748B] flex flex-wrap items-center gap-y-1 gap-x-4">
                 <span className="font-semibold text-[#006FFF]">{staff.designation}</span>
-                {staff.department && (
+                {staff.department && staff.department !== 'General' && (
                   <>
                     <span className="text-[#D7CCC8]">•</span>
                     <span>{staff.department}</span>
@@ -1323,11 +1323,13 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                     </label>
                     <input
                       type="tel"
+                      maxLength={10}
+                      inputMode="numeric"
                       value={personalForm.phone}
                       onChange={(e) =>
                         setPersonalForm({ ...personalForm, phone: sanitizePhoneInput(e.target.value) })
                       }
-                      placeholder="e.g. +91 9876543210"
+                      placeholder="e.g. 9876543210"
                       className={`w-full bg-[#FAF8F5] border rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
                         personalForm.phone.trim() && getPhoneValidationError(personalForm.phone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
@@ -1346,11 +1348,13 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                     </label>
                     <input
                       type="tel"
+                      maxLength={10}
+                      inputMode="numeric"
                       value={personalForm.altPhone}
                       onChange={(e) =>
                         setPersonalForm({ ...personalForm, altPhone: sanitizePhoneInput(e.target.value) })
                       }
-                      placeholder="e.g. +91 9822233344"
+                      placeholder="e.g. 9822233344"
                       className={`w-full bg-[#FAF8F5] border rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
                         personalForm.altPhone.trim() && getPhoneValidationError(personalForm.altPhone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
@@ -1432,6 +1436,8 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                     </label>
                     <input
                       type="tel"
+                      maxLength={10}
+                      inputMode="numeric"
                       value={personalForm.emergencyContactPhone}
                       onChange={(e) =>
                         setPersonalForm({
@@ -1439,7 +1445,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                           emergencyContactPhone: sanitizePhoneInput(e.target.value),
                         })
                       }
-                      placeholder="Emergency contact phone"
+                      placeholder="e.g. 9876543210"
                       className={`w-full bg-[#FAF8F5] border rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${
                         personalForm.emergencyContactPhone.trim() &&
                         getPhoneValidationError(personalForm.emergencyContactPhone)
@@ -1886,7 +1892,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Designation *
+                    Designation / Primary Role *
                   </label>
                   <input
                     type="text"
@@ -1895,21 +1901,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                     onChange={(e) =>
                       setEmploymentForm({ ...employmentForm, designation: e.target.value })
                     }
-                    placeholder="e.g. Senior Physics Trainer"
-                    className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Department
-                  </label>
-                  <input
-                    type="text"
-                    value={employmentForm.department}
-                    onChange={(e) =>
-                      setEmploymentForm({ ...employmentForm, department: e.target.value })
-                    }
-                    placeholder="e.g. Science / Mathematics"
+                    placeholder="e.g. AI Trainer, Web Development Expert"
                     className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                   />
                 </div>
@@ -2025,12 +2017,14 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                     {staff.designation}
                   </span>
                 </div>
-                <div>
-                  <span className="text-[#94A3B8] text-[11px] block">Department</span>
-                  <span className="font-semibold text-[#0F172A] mt-0.5 block">
-                    {staff.department || 'General'}
-                  </span>
-                </div>
+                {staff.department && staff.department !== 'General' && (
+                  <div>
+                    <span className="text-[#94A3B8] text-[11px] block">Department</span>
+                    <span className="font-semibold text-[#0F172A] mt-0.5 block">
+                      {staff.department}
+                    </span>
+                  </div>
+                )}
                 <div>
                   <span className="text-[#94A3B8] text-[11px] block">Employment Type</span>
                   <span className="font-semibold text-[#0F172A] mt-0.5 block">
@@ -2708,7 +2702,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                   type="text"
                   value={qualForm.fieldOfStudy}
                   onChange={(e) => setQualForm({ ...qualForm, fieldOfStudy: e.target.value })}
-                  placeholder="e.g. Physics, Applied Mathematics, Organic Chemistry"
+                  placeholder="e.g. Artificial Intelligence, Computer Science, Web Development"
                   className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                 />
               </div>
@@ -2825,13 +2819,13 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                    Subjects Taught
+                    Courses / Skills Taught
                   </label>
                   <input
                     type="text"
                     value={expForm.subjects}
                     onChange={(e) => setExpForm({ ...expForm, subjects: e.target.value })}
-                    placeholder="e.g. Physics, Mechanics"
+                    placeholder="e.g. Python, React, AI & Prompt Engineering"
                     className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                   />
                 </div>

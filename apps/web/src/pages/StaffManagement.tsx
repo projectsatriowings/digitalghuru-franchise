@@ -548,7 +548,7 @@ export const StaffManagement: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4 text-[#0F172A] font-medium">
                       <div>{item.designation}</div>
-                      {item.department && (
+                      {item.department && item.department !== 'General' && (
                         <div className="text-[11px] text-[#94A3B8]">{item.department}</div>
                       )}
                     </td>
@@ -1052,7 +1052,7 @@ export const StaffManagement: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-[#0F172A]">
-                    Assign Batches & Subjects
+                    Assign Batches
                   </h2>
                   <p className="text-xs text-[#64748B]">
                     {viewingStaffAssignments.user.fullName} ({viewingStaffAssignments.designation})

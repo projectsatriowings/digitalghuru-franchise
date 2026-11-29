@@ -257,7 +257,7 @@ export const Step2Education: React.FC<Step2Props> = ({ blueprint, onChange }) =>
             type="text"
             value={blueprint.subject}
             onChange={(e) => onChange({ subject: e.target.value })}
-            placeholder={isSchool ? 'e.g. Mathematics / Physics' : 'e.g. Design & Analysis of Algorithms'}
+            placeholder={isSchool ? 'e.g. AI & Prompt Engineering' : 'e.g. Full Stack Web Development'}
             className="w-full bg-white border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#6D4C41]/30 font-semibold shadow-sm"
             required
           />

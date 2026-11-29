@@ -474,7 +474,7 @@ export const MaterialsManagement: React.FC = () => {
         <div className="p-12 text-center rounded-2xl bg-white border border-[#E2E8F0] text-[#94A3B8] text-sm shadow-sm space-y-2">
           <BookOpen className="w-8 h-8 text-[#94A3B8] mx-auto" />
           <p className="font-medium">No learning materials found matching your criteria.</p>
-          <p className="text-xs text-[#94A3B8]">Materials assigned to your batches and subjects will appear here.</p>
+          <p className="text-xs text-[#94A3B8]">Materials assigned to your batches will appear here.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

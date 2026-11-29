@@ -976,7 +976,7 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
                 <BookOpen className="w-10 h-10 text-[#94A3B8] mx-auto mb-2" />
                 <h4 className="text-sm font-bold text-[#006FFF]">No subjects assigned yet</h4>
                 <p className="text-xs text-[#94A3B8] max-w-sm mx-auto mt-1 mb-4">
-                  Add subjects like Mathematics, Physics, or English directly into this batch.
+                  Add modules or curriculum subjects like AI Fundamentals, Web Development, or Python directly into this batch.
                 </p>
                 <button
                   onClick={() => setShowAddSubjectModal(true)}
@@ -1347,7 +1347,7 @@ export const AcademicsManagement: React.FC<AcademicsManagementProps> = ({ onNavi
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Mathematics, Physics, Chemistry"
+                      placeholder="e.g. AI Fundamentals, Frontend Development, Python"
                       value={subjectForm.name}
                       onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })}
                       className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"

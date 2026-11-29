@@ -732,7 +732,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ initialSection = '
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[#0F172A] font-bold text-base">
                 <GraduationCap className="w-5 h-5 text-[#64748B]" />
-                <span>My Active Classroom Batches & Subjects</span>
+                <span>My Active Classroom Batches</span>
               </div>
               <span className="text-xs text-[#94A3B8] font-medium">
                 {enrolledBatches.length} Enrolled Batch{enrolledBatches.length !== 1 ? 'es' : ''}
@@ -819,7 +819,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ initialSection = '
                       </div>
                       {rel.canReceiveSms && (
                         <span className="px-2 py-0.5 rounded-md bg-blue-50 text-[#006FFF] border border-blue-200 text-[10px] font-semibold">
-                          SMS Alerts
+                          In-App Alerts
                         </span>
                       )}
                     </div>

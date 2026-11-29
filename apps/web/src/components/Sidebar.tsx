@@ -125,7 +125,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => handleSelect('academics')}
               className={navItemClass('academics')}
             >
-              <Layers className="w-5 h-5 shrink-0" /> Batches & Subjects
+              <Layers className="w-5 h-5 shrink-0" /> Batch
             </button>
             <button
               onClick={() => handleSelect('staff')}
@@ -221,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => handleSelect('academics')}
               className={navItemClass('academics')}
             >
-              <Layers className="w-5 h-5 shrink-0" /> Batches & Subjects
+              <Layers className="w-5 h-5 shrink-0" /> Batch
             </button>
 
             <button

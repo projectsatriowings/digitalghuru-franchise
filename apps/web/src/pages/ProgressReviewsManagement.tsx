@@ -1289,7 +1289,7 @@ export const ProgressReviewsManagement: React.FC = () => {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Mathematics problem sheet help"
+                      placeholder="e.g. AI project guidance / Python debugging help"
                       value={inquirySubject}
                       onChange={(e) => setInquirySubject(e.target.value)}
                       className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl px-3 py-2 text-xs text-[#0F172A] focus:ring-1 focus:ring-[#006FFF]/20"

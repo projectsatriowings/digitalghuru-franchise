@@ -1983,13 +1983,15 @@ Please keep this login and password safe. Use your registered mobile number and 
                         <Phone className="w-3.5 h-3.5 text-[#94A3B8] absolute left-3.5 top-3" />
                         <input
                           type="tel"
+                          maxLength={10}
+                          inputMode="numeric"
                           value={formData.studentPhone}
                           onChange={(e) => {
                             const val = sanitizePhoneInput(e.target.value);
                             setFormData({ ...formData, studentPhone: val });
                             if (admit1Errors.studentPhone) setAdmit1Errors((prev) => { const cp = { ...prev }; delete cp.studentPhone; return cp; });
                           }}
-                          placeholder="e.g. +91 9876543210"
+                          placeholder="e.g. 9876543210"
                           className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20 ${admit1Errors.studentPhone ? 'border-rose-500 bg-rose-50/50' : 'border-[#E2E8F0]'}`}
                         />
                       </div>
@@ -2422,11 +2424,13 @@ Please keep this login and password safe. Use your registered mobile number and 
                         <input
                           type="tel"
                           required
+                          maxLength={10}
+                          inputMode="numeric"
                           value={formData.parentPhone}
                           onChange={(e) =>
                             setFormData((prev) => ({ ...prev, parentPhone: sanitizePhoneInput(e.target.value) }))
                           }
-                          placeholder="e.g. 9876543210 or +91 9876543210"
+                          placeholder="e.g. 9876543210"
                           className={`w-full bg-[#FAF8F5] border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${formData.parentPhone.trim() && getPhoneValidationError(formData.parentPhone, true)
                               ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                               : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
@@ -2507,7 +2511,7 @@ Please keep this login and password safe. Use your registered mobile number and 
                       className="rounded border-[#E2E8F0] text-[#006FFF] focus:ring-[#006FFF]/20 w-4 h-4"
                     />
                     <label htmlFor="parentCanReceiveSms" className="text-xs text-[#006FFF] font-medium cursor-pointer select-none">
-                      Consent to instant SMS / in-app attendance and exam notification alerts
+                      Consent to in-app attendance and exam notification alerts
                     </label>
                   </div>
                 </div>
@@ -2896,7 +2900,7 @@ Please keep this login and password safe. Use your registered mobile number and 
               {/* Step 2: Select Batch & Subjects */}
               <div className="space-y-3 pt-2 border-t border-[#F1F5F9]">
                 <label className="block text-xs font-semibold text-[#006FFF]">
-                  2. Select Authorized Batch & Subjects
+                  2. Select Authorized Batch
                 </label>
                 <div>
                   <label className="block text-[11px] font-medium text-[#64748B] mb-1">
@@ -3826,7 +3830,7 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                   <Layers className="w-5 h-5 text-[#006FFF]" />
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-[#0F172A]">Assign Batch & Subjects</h2>
+                  <h2 className="text-base font-bold text-[#0F172A]">Assign Batch</h2>
                   <p className="text-xs text-[#64748B]">
                     {assignBatchStudent.firstName} {assignBatchStudent.lastName} ({assignBatchStudent.admissionNumber})
                   </p>
@@ -3971,7 +3975,7 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving...
                     </>
                   ) : (
-                    'Save Batch & Subjects'
+                    'Save Batch'
                   )}
                 </button>
               </div>
@@ -4093,6 +4097,8 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                     </label>
                     <input
                       type="tel"
+                      maxLength={10}
+                      inputMode="numeric"
                       value={editFormData.studentPhone}
                       onChange={(e) =>
                         setEditFormData({
@@ -4100,7 +4106,7 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                           studentPhone: sanitizePhoneInput(e.target.value),
                         })
                       }
-                      placeholder="e.g. +91 9876543210"
+                      placeholder="e.g. 9876543210"
                       className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.studentPhone.trim() && getPhoneValidationError(editFormData.studentPhone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'
@@ -4185,7 +4191,7 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
               {/* Section 2: Academic Batch & Subjects */}
               <div className="space-y-3 pt-3 border-t border-[#F1F5F9]">
                 <h3 className="text-xs font-bold text-[#006FFF] uppercase tracking-wider flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5" /> Academic Batch & Subject Allocations
+                  <Layers className="w-3.5 h-3.5" /> Academic Batch Allocations
                 </h3>
                 <div>
                   <label className="block text-xs font-bold text-[#006FFF] mb-1">
@@ -4320,6 +4326,8 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                     </label>
                     <input
                       type="tel"
+                      maxLength={10}
+                      inputMode="numeric"
                       value={editFormData.parentPhone}
                       onChange={(e) =>
                         setEditFormData({
@@ -4327,7 +4335,7 @@ Please keep credentials safe. Passwords must be changed upon first login.`;
                           parentPhone: sanitizePhoneInput(e.target.value),
                         })
                       }
-                      placeholder="e.g. +91 9876543210"
+                      placeholder="e.g. 9876543210"
                       className={`w-full px-3 py-2 rounded-xl bg-white border text-[#0F172A] text-xs focus:ring-1 transition-colors ${editFormData.parentPhone.trim() && getPhoneValidationError(editFormData.parentPhone)
                           ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                           : 'border-[#E2E8F0] focus:ring-[#006FFF]/20 focus:border-[#006FFF]'

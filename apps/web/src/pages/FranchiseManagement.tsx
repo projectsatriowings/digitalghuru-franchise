@@ -2496,7 +2496,9 @@ export const FranchiseManagement: React.FC = () => {
                           <input
                             type="tel"
                             required
-                            placeholder="+91 98765 43210"
+                            maxLength={10}
+                            inputMode="numeric"
+                            placeholder="e.g. 9876543210"
                             value={createForm.phone}
                             onChange={(e) => {
                               setCreateForm({ ...createForm, phone: sanitizePhoneInput(e.target.value) });
@@ -4412,8 +4414,11 @@ export const FranchiseManagement: React.FC = () => {
                       <input
                         type="tel"
                         required
+                        maxLength={10}
+                        inputMode="numeric"
+                        placeholder="e.g. 9876543210"
                         value={editForm.phone}
-                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+                        onChange={(e) => setEditForm({ ...editForm, phone: sanitizePhoneInput(e.target.value) })}
                         className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-[#006FFF]"
                       />
                     </div>

@@ -264,7 +264,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
 
   const handleProceedFromStep2 = () => {
     if (!designation.trim()) {
-      setError('Designation is required (e.g. Senior Mathematics Trainer)');
+      setError('Designation is required (e.g. AI Trainer, Web Development Expert)');
       return;
     }
     setError(null);
@@ -653,13 +653,15 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                 </label>
                 <input
                   type="tel"
+                  maxLength={10}
+                  inputMode="numeric"
                   value={phone}
                   onChange={(e) => {
                     const sanitized = sanitizePhoneInput(e.target.value);
                     setPhone(sanitized);
                     if (error && (error.includes('phone') || error.includes('Phone'))) setError(null);
                   }}
-                  placeholder="e.g. +91 9876543210 or 9876543210"
+                  placeholder="e.g. 9876543210"
                   className={`w-full bg-[#FAF8F5] border rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 transition-colors ${phone.trim() && getPhoneValidationError(phone)
                       ? 'border-rose-400 focus:ring-rose-200 bg-rose-50/30'
                       : 'border-[#E2E8F0] focus:ring-[#006FFF]/20'
@@ -671,7 +673,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   </p>
                 ) : (
                   <p className="text-[10px] text-[#94A3B8] mt-1">
-                    10-digit mobile number (e.g. 9876543210 or +91 9876543210)
+                    10-digit mobile number (e.g. 9876543210)
                   </p>
                 )}
               </div>
@@ -793,25 +795,13 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   required
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
-                  placeholder="e.g. Senior Physics Trainer"
+                  placeholder="e.g. AI Trainer, Web Development Expert"
                   className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Academic Department
-                </label>
-                <input
-                  type="text"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
-                  placeholder="e.g. Science / Mathematics"
-                  className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
-                />
-              </div>
               <div>
                 <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Employment Type
@@ -827,9 +817,6 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <option value="VISITING">Visiting Trainer</option>
                 </select>
               </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Joining Date
@@ -841,20 +828,21 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
-                  Work Location / Campus
-                </label>
-                <div className="relative">
-                  <Building className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
-                  <input
-                    type="text"
-                    value={workLocation}
-                    onChange={(e) => setWorkLocation(e.target.value)}
-                    placeholder="e.g. Main Campus / South Block"
-                    className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
-                  />
-                </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                Work Location / Campus
+              </label>
+              <div className="relative">
+                <Building className="w-4 h-4 text-[#94A3B8] absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={workLocation}
+                  onChange={(e) => setWorkLocation(e.target.value)}
+                  placeholder="e.g. Main Campus / South Block"
+                  className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
+                />
               </div>
             </div>
 
@@ -963,7 +951,7 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   type="text"
                   value={qualificationField}
                   onChange={(e) => setQualificationField(e.target.value)}
-                  placeholder="e.g. Theoretical Physics / Pure Mathematics"
+                  placeholder="e.g. Computer Science, Artificial Intelligence, Digital Marketing"
                   className="w-full bg-[#FAF8F5] border border-[#E2E8F0] rounded-xl px-3.5 py-2.5 text-xs text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#006FFF]/20"
                 />
               </div>
@@ -1033,8 +1021,8 @@ export const AddStaffModal: React.FC<AddStaffModalProps> = ({
                   <span className="font-semibold text-[#0F172A]">{designation}</span>
                 </div>
                 <div>
-                  <span className="text-[#94A3B8]">Department:</span>{' '}
-                  <span className="font-semibold text-[#0F172A]">{department || 'General'}</span>
+                  <span className="text-[#94A3B8]">Type:</span>{' '}
+                  <span className="font-semibold text-[#0F172A]">{employmentType.replace('_', ' ')}</span>
                 </div>
               </div>
             </div>
