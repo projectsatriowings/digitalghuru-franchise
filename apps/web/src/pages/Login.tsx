@@ -11,8 +11,6 @@ import {
   Building2,
   Users,
   GraduationCap,
-  HelpCircle,
-  X,
   ChevronRight,
   AlertCircle,
   Briefcase,
@@ -57,9 +55,6 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Help Modal State
-  const [showHelpModal, setShowHelpModal] = useState(false);
 
   // Multi-Institute Selection State
   const [pendingAuth, setPendingAuth] = useState<{
@@ -305,17 +300,6 @@ export const Login: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Forgot Password Link */}
-                  <div className="flex items-center justify-end pt-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowHelpModal(true)}
-                      className="text-xs text-slate-400 hover:text-[#006FFF] transition-colors font-medium hover:underline cursor-pointer"
-                    >
-                      Forgot your password?
-                    </button>
-                  </div>
-
                   {/* Submit Button */}
                   <div className="pt-2 text-center">
                     <button
@@ -378,106 +362,6 @@ export const Login: React.FC = () => {
         )}
       </div>
 
-      {/* Credential Guidance Modal with Official Digital Ghuru Contact Information */}
-      {showHelpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white border border-slate-200 rounded-3xl w-full max-w-lg p-6 shadow-2xl text-slate-900 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#006FFF]">
-                  <HelpCircle className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 font-display">Account Access & Support</h3>
-                  <p className="text-xs text-slate-500">Digital Ghuru Support & Credential Assistance</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowHelpModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg transition-colors cursor-pointer"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3 text-xs">
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="font-bold text-[#006FFF] flex items-center gap-1.5 mb-1">
-                  <Building2 className="w-4 h-4" /> Franchisee Admin
-                </div>
-                <p className="text-slate-600">
-                  Your franchise administrator credentials are provided by Super Admin during onboarding. Franchisee Admin manages all operating campus branches.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="font-bold text-emerald-700 flex items-center gap-1.5 mb-1">
-                  <Users className="w-4 h-4" /> Trainers
-                </div>
-                <p className="text-slate-600">
-                  Employee codes and credentials are created by your Franchisee Admin upon profile approval.
-                </p>
-              </div>
-
-              <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-                <div className="font-bold text-indigo-700 flex items-center gap-1.5 mb-1">
-                  <User className="w-4 h-4" /> Parents & Students
-                </div>
-                <p className="text-slate-600">
-                  Use your registered mobile number or admission number (e.g. <code>ADM-2026-001</code>). Passwords are sent via SMS upon enrollment.
-                </p>
-              </div>
-
-              {/* Demo Credentials Table */}
-              <div className="pt-2">
-                <div className="font-bold text-slate-800 mb-2 flex items-center justify-between">
-                  <span>Demo Login Credentials:</span>
-                  <span className="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                    Active Environment
-                  </span>
-                </div>
-                <div className="border border-slate-200 rounded-xl overflow-hidden">
-                  <table className="w-full text-[11px] text-left">
-                    <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                      <tr>
-                        <th className="p-2">Role</th>
-                        <th className="p-2">Identifier</th>
-                        <th className="p-2">Password</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 text-slate-600">
-                      {DEMO_ACCOUNTS.map((d) => (
-                        <tr key={d.role} className="hover:bg-slate-50">
-                          <td className="p-2 font-semibold text-slate-800">{d.label}</td>
-                          <td className="p-2 font-mono text-[10px]">{d.identifier}</td>
-                          <td className="p-2 font-mono text-[10px]">{d.password}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Contact Details */}
-              <div className="mt-4 pt-3 border-t border-slate-200 text-slate-500 flex flex-col gap-1 text-[11px]">
-                <div>
-                  <strong>Digital Ghuru Head Office Support:</strong>{' '}
-                  <a href={`tel:${BRANDING.contact.phone}`} className="text-[#006FFF] hover:underline font-semibold">
-                    {BRANDING.contact.phone}
-                  </a>
-                </div>
-                <div>
-                  <strong>Email:</strong>{' '}
-                  <a href={`mailto:${BRANDING.contact.email}`} className="text-[#006FFF] hover:underline">
-                    {BRANDING.contact.email}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
