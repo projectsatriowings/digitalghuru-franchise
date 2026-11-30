@@ -87,8 +87,13 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ initialSection = '
 
       if (profRes.status === 'fulfilled' && profRes.value.success && profRes.value.data?.student) {
         setStudent(profRes.value.data.student);
+        setError(null);
       } else {
-        setError('Student record not found');
+        const errorMsg =
+          profRes.status === 'rejected'
+            ? profRes.reason?.message
+            : profRes.value?.error || 'Student record not found';
+        setError(errorMsg);
       }
 
       if (lmsRes.status === 'fulfilled' && lmsRes.value.success) {
@@ -178,6 +183,15 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ initialSection = '
   }
 
   if (error || !student) {
+    // If the user directly clicked "Fee Invoices & Payments", allow rendering the independent StudentFeesView
+    if (section === 'fees') {
+      return (
+        <div className="space-y-4">
+          <StudentFeesView />
+        </div>
+      );
+    }
+
     return (
       <div className="p-8 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-sm text-center">
         {error || 'No active student profile linked to this account. Please contact institute administration.'}
