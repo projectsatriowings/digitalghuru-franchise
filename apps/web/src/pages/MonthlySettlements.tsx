@@ -111,8 +111,8 @@ export const MonthlySettlements: React.FC = () => {
         const list = Array.isArray(res.data?.franchises)
           ? res.data.franchises
           : Array.isArray(res.data)
-          ? res.data
-          : [];
+            ? res.data
+            : [];
         setFranchisesList(list);
         if (!isSuperAdmin && list.length > 0 && genFranchiseId === 'ALL') {
           setGenFranchiseId(list[0].id);
@@ -566,21 +566,19 @@ export const MonthlySettlements: React.FC = () => {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
         <button
           onClick={() => setActiveTab('ALL')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-            activeTab === 'ALL'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'ALL'
               ? 'bg-slate-900 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           All Statements
         </button>
         <button
           onClick={() => setActiveTab('PENDING')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-            activeTab === 'PENDING'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${activeTab === 'PENDING'
               ? 'bg-amber-600 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           Pending Review
           {summary.pendingApprovalCount > 0 && (
@@ -591,41 +589,37 @@ export const MonthlySettlements: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('APPROVED')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-            activeTab === 'APPROVED'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'APPROVED'
               ? 'bg-blue-600 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           Approved (Awaiting Transfer)
         </button>
         <button
           onClick={() => setActiveTab('PARTIAL')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-            activeTab === 'PARTIAL'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'PARTIAL'
               ? 'bg-purple-600 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           Partially Paid
         </button>
         <button
           onClick={() => setActiveTab('PAID')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-            activeTab === 'PAID'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'PAID'
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           Fully Paid
         </button>
         <button
           onClick={() => setActiveTab('HOLD')}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-            activeTab === 'HOLD'
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${activeTab === 'HOLD'
               ? 'bg-slate-700 text-white shadow-sm'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+            }`}
         >
           On Hold / Cancelled
         </button>
@@ -1031,11 +1025,10 @@ export const MonthlySettlements: React.FC = () => {
                                   )}
                                 </td>
                                 <td className="px-3 py-2">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    trf.status === 'VERIFIED'
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${trf.status === 'VERIFIED'
                                       ? 'bg-emerald-100 text-emerald-800'
                                       : 'bg-amber-100 text-amber-800'
-                                  }`}>
+                                    }`}>
                                     {trf.status}
                                   </span>
                                 </td>
@@ -1104,13 +1097,12 @@ export const MonthlySettlements: React.FC = () => {
                                   ₹{Number(p.franchiseShareAmount || (Number(p.amountPaid) * (Number(activeSettlement.applicableFranchisePercentage) / 100))).toLocaleString('en-IN')}
                                 </td>
                                 <td className="px-3 py-2">
-                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                    p.status === 'SUCCESS' || p.status === 'CAPTURED'
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.status === 'SUCCESS' || p.status === 'CAPTURED'
                                       ? 'bg-emerald-100 text-emerald-800'
                                       : p.status === 'REFUNDED'
-                                      ? 'bg-amber-100 text-amber-800'
-                                      : 'bg-slate-100 text-slate-700'
-                                  }`}>
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-slate-100 text-slate-700'
+                                    }`}>
                                     {p.status || 'SUCCESS'}
                                   </span>
                                 </td>

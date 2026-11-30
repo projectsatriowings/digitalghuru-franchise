@@ -93,29 +93,32 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
   });
 
   return (
-    <header className="h-16 border-b border-slate-200 bg-white sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between text-slate-900 shadow-sm">
-      <div className="flex items-center gap-3">
+    <header className="h-14 sm:h-16 border-b border-slate-200 bg-white sticky top-0 z-40 px-2 sm:px-6 flex items-center justify-between text-slate-900 shadow-sm shrink-0 w-full">
+      {/* LEFT: Hamburger + Logo + Brand Title + Campus Selector/Badge */}
+      <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 mr-2">
         {onToggleMobileSidebar && (
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="md:hidden p-2 -ml-1 rounded-xl text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors"
+            className="md:hidden p-1.5 rounded-xl text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors shrink-0 cursor-pointer"
             aria-label="Open navigation menu"
           >
-            <Menu className="w-4 h-4" />
+            <Menu className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         )}
-        <div className="flex items-center gap-2.5">
+
+        {/* Brand Logo & Name */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <img
             src={BRANDING.logo.navbar}
             alt="Digital Ghuru"
-            className="h-8 w-auto object-contain"
+            className="h-6 sm:h-8 w-auto object-contain"
             onError={(e) => {
               (e.currentTarget as HTMLElement).style.display = 'none';
             }}
           />
-          <div className="flex flex-col">
-            <span className="font-extrabold text-base tracking-tight text-slate-900 leading-tight">
+          <div className="hidden sm:flex flex-col">
+            <span className="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 leading-tight whitespace-nowrap">
               Digital Ghuru <span className="text-[#006FFF] font-semibold text-xs tracking-normal">Franchise</span>
             </span>
           </div>
@@ -123,10 +126,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
 
         {/* TOP NAVIGATION: Super Admin gets Multi-Branch Selector; Franchisee Admin / Standard Users get Campus Badge */}
         {isSuperAdmin && assignedBranches.length > 0 ? (
-          <div className="relative ml-2 sm:ml-4" ref={dropdownRef}>
+          <div className="relative min-w-0" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all ${isConsolidatedMode
+              className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-[10px] sm:text-xs font-semibold transition-all max-w-[120px] xs:max-w-[170px] sm:max-w-none ${isConsolidatedMode
                   ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-[#006FFF]/40 text-[#006FFF] shadow-sm'
                   : 'bg-slate-50 border-slate-300 hover:border-slate-400 text-slate-800 shadow-sm'
                 }`}
@@ -134,16 +137,16 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
             >
               {isConsolidatedMode ? (
                 <>
-                  <Sparkles className="w-3.5 h-3.5 text-[#006FFF]" />
-                  <span className="font-bold">All Assigned Branches</span>
+                  <Sparkles className="w-3.5 h-3.5 text-[#006FFF] shrink-0" />
+                  <span className="font-bold truncate">All Assigned Branches</span>
                   <span className="hidden md:inline-block px-1.5 py-0.2 bg-[#006FFF]/10 text-[#006FFF] text-[10px] rounded-md font-mono">
                     Consolidated ({assignedBranches.length})
                   </span>
                 </>
               ) : (
                 <>
-                  <Building className="w-3.5 h-3.5 text-[#006FFF]" />
-                  <span className="font-bold max-w-[150px] sm:max-w-[200px] truncate">{activeInstitute?.name}</span>
+                  <Building className="w-3.5 h-3.5 text-[#006FFF] shrink-0" />
+                  <span className="font-bold truncate">{activeInstitute?.name}</span>
                   <span className="hidden lg:inline-block text-slate-500 font-mono text-[10px]">
                     ({activeInstitute?.code})
                   </span>
@@ -154,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
                   )}
                 </>
               )}
-              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 transition-transform shrink-0 ${dropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 
             {/* Dropdown Menu */}
@@ -279,18 +282,18 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
         ) : isFranchiseeAdmin ? (
           /* Franchisee Admin Dedicated Campus Display (1:1 single campus rule) */
           (activeInstitute && activeInstitute.id !== 'ALL') || assignedBranches.length > 0 ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 shadow-sm ml-2 sm:ml-4">
-              <Building className="w-3.5 h-3.5 text-[#006FFF]" />
-              <span className="font-bold max-w-[160px] sm:max-w-[220px] truncate">
+            <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[10px] sm:text-xs text-slate-800 shadow-sm min-w-0 max-w-[150px] xs:max-w-[200px] sm:max-w-[260px]">
+              <Building className="w-3.5 h-3.5 text-[#006FFF] shrink-0" />
+              <span className="font-bold truncate">
                 {activeInstitute && activeInstitute.id !== 'ALL' ? activeInstitute.name : assignedBranches[0]?.name}
               </span>
               {(activeInstitute?.code || assignedBranches[0]?.code) && (
-                <span className="hidden sm:inline-block text-slate-500 font-mono text-[10px]">
+                <span className="hidden md:inline-block text-slate-500 font-mono text-[10px] shrink-0">
                   ({activeInstitute && activeInstitute.id !== 'ALL' ? activeInstitute.code : assignedBranches[0]?.code})
                 </span>
               )}
               {(activeInstitute?.city || assignedBranches[0]?.city) && (
-                <span className="hidden md:inline-flex items-center gap-0.5 text-slate-500 text-[11px]">
+                <span className="hidden xl:inline-flex items-center gap-0.5 text-slate-500 text-[11px] shrink-0">
                   • {activeInstitute && activeInstitute.id !== 'ALL' ? activeInstitute.city : assignedBranches[0]?.city}
                 </span>
               )}
@@ -298,30 +301,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar }) => {
           ) : null
         ) : (
           activeInstitute && (
-            <span className="hidden sm:inline-flex items-center gap-1.5 ml-3 text-xs text-slate-700 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200 font-medium">
-              <Building className="w-3.5 h-3.5 text-[#006FFF]" /> {activeInstitute.name} ({activeInstitute.code})
+            <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-slate-700 bg-slate-50 px-2.5 py-1 rounded-md border border-slate-200 font-medium truncate">
+              <Building className="w-3.5 h-3.5 text-[#006FFF] shrink-0" /> {activeInstitute.name} ({activeInstitute.code})
             </span>
           )
         )}
       </div>
 
-      <div className="flex items-center gap-4">
-        {getRoleBadge(user?.role)}
+      {/* RIGHT: Notifications + User Role Badge + User Name + Sign Out */}
+      <div className="flex items-center gap-1.5 sm:gap-3 lg:gap-4 shrink-0">
+        <div className="hidden md:block">
+          {getRoleBadge(user?.role)}
+        </div>
 
         <NotificationBell />
 
-        <div className="hidden md:flex items-center gap-2 text-sm text-slate-600">
+        <div className="hidden lg:flex items-center gap-2 text-sm text-slate-600">
           <UserIcon className="w-4 h-4 text-slate-400" />
-          <span className="font-semibold text-slate-900">{user?.fullName}</span>
+          <span className="font-semibold text-slate-900 truncate max-w-[140px]">{user?.fullName}</span>
         </div>
 
         <button
           onClick={logout}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-rose-600 px-3.5 py-2 rounded-lg hover:bg-rose-50 border border-slate-200 transition-colors"
+          className="flex items-center gap-1 sm:gap-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-rose-600 p-1.5 sm:px-3 sm:py-2 rounded-lg hover:bg-rose-50 border border-slate-200 transition-colors cursor-pointer"
           title="Sign out"
         >
-          <LogOut className="w-4 h-4 text-rose-600" />
-          <span className="hidden sm:inline">Sign Out</span>
+          <LogOut className="w-4 h-4 text-rose-600 shrink-0" />
+          <span className="hidden md:inline">Sign Out</span>
         </button>
       </div>
     </header>

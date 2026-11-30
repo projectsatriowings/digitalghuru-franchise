@@ -145,24 +145,24 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
             </p>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-4">
+          <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Centers</span>
                 <span className="text-lg font-black text-white">{totalFranchises}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800" />
+              <div className="h-6 w-px bg-slate-800 hidden xs:block" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-400 block">Active Status</span>
                 <span className="text-lg font-black text-emerald-400">{activeFranchises}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800" />
+              <div className="h-6 w-px bg-slate-800 hidden xs:block" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-slate-400 block">Campuses</span>
                 <span className="text-lg font-black text-amber-300">{totalBranches}</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors">
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
               Manage Centers &rarr;
             </span>
           </div>
@@ -193,24 +193,24 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
             </p>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-emerald-800/60 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-4">
+          <div className="mt-5 pt-4 border-t border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-300/80 block">Total Catalog</span>
                 <span className="text-lg font-black text-white">{totalCourses}</span>
               </div>
-              <div className="h-6 w-px bg-emerald-800/60" />
+              <div className="h-6 w-px bg-emerald-800/60 hidden xs:block" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-400 block">Published Live</span>
                 <span className="text-lg font-black text-emerald-300">{publishedCourses}</span>
               </div>
-              <div className="h-6 w-px bg-emerald-800/60" />
+              <div className="h-6 w-px bg-emerald-800/60 hidden xs:block" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-emerald-300/80 block">Draft Studio</span>
                 <span className="text-lg font-black text-amber-300">{totalCourses - publishedCourses}</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-colors">
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
               Manage Catalog &rarr;
             </span>
           </div>
@@ -241,19 +241,19 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
             </p>
           </div>
 
-          <div className="mt-5 pt-4 border-t border-sky-800/50 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-4">
+          <div className="mt-5 pt-4 border-t border-sky-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
               <div>
                 <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Directory Scope</span>
                 <span className="text-sm font-bold text-white">Central HQ</span>
               </div>
-              <div className="h-6 w-px bg-sky-800/60" />
+              <div className="h-6 w-px bg-sky-800/60 hidden xs:block" />
               <div>
                 <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Access Mode</span>
                 <span className="text-sm font-bold text-sky-300">Cross-Franchise</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 group-hover:bg-[#006FFF] group-hover:text-white transition-colors">
+            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-[#006FFF] group-hover:text-white transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
               View Trainers &rarr;
             </span>
           </div>

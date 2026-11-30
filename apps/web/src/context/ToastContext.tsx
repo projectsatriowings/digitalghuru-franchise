@@ -54,7 +54,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       {children}
 
       {/* Global Toast Container - Top Right (Desktop) / Top Center (Mobile) */}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-2 sm:px-0">
+      <div className="fixed top-16 right-2 sm:right-4 z-[9999] flex flex-col gap-2 max-w-sm w-auto sm:w-full pointer-events-none px-2 sm:px-0">
         {toasts.map((toast) => {
           let bgClass = 'bg-[#FFFFFF] border-[#E2E8F0] text-[#0F172A]';
           let icon = <Info className="w-5 h-5 text-[#94A3B8] shrink-0" />;
