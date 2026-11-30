@@ -216,8 +216,19 @@ function generateReceiptNumber(): string {
 
 export async function createFeeStructure(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    let instituteId = req.instituteId;
+    if (!instituteId || instituteId === 'ALL') {
+      const batchLookup = await prisma.batch.findUnique({
+        where: { id: req.body?.batchId },
+        select: { instituteId: true },
+      });
+      if (batchLookup?.instituteId) {
+        instituteId = batchLookup.instituteId;
+      }
+    }
+    if (!instituteId || instituteId === 'ALL') {
+      return res.status(400).json({ success: false, error: 'Institute context required: Please select a specific campus branch' });
+    }
 
     const parse = createFeeStructureSchema.safeParse(req.body);
     if (!parse.success) {
@@ -351,14 +362,23 @@ export async function autoSyncInstituteFeeStructures(instituteId: string) {
 export async function listFeeStructures(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
-    // Automatically ensure standard 2-type fee structures exist for all active batches
-    await autoSyncInstituteFeeStructures(instituteId);
+    // Automatically ensure standard 2-type fee structures exist for all active batches if a specific branch is selected
+    if (instituteId && instituteId !== 'ALL') {
+      await autoSyncInstituteFeeStructures(instituteId);
+    }
 
-    const { batchId, academicYear, isActive } = req.query;
+    const { batchId, academicYear, isActive, franchiseId: queryFranchiseId } = req.query;
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
-    const where: any = { instituteId };
+    const where: any = {};
+    if (instituteId && instituteId !== 'ALL') {
+      where.instituteId = instituteId;
+    } else if (franchiseId) {
+      where.batch = { institute: { franchiseId: String(franchiseId) } };
+    }
     if (batchId) where.batchId = String(batchId);
     if (academicYear) where.academicYear = String(academicYear);
     if (isActive !== undefined) where.isActive = isActive === 'true';
@@ -367,7 +387,21 @@ export async function listFeeStructures(req: AuthenticatedRequest, res: Response
       where,
       orderBy: { createdAt: 'desc' },
       include: {
-        batch: { select: { id: true, name: true, academicYear: true } },
+        batch: {
+          select: {
+            id: true,
+            name: true,
+            academicYear: true,
+            institute: {
+              select: {
+                id: true,
+                name: true,
+                code: true,
+                franchise: { select: { id: true, name: true, code: true } },
+              },
+            },
+          },
+        },
         _count: { select: { assignments: true } },
       },
     });
@@ -387,7 +421,10 @@ export async function getFeeStructureById(req: AuthenticatedRequest, res: Respon
     const { id } = req.params;
 
     const feeStructure = await prisma.feeStructure.findFirst({
-      where: { id, instituteId },
+      where: {
+        id,
+        ...(instituteId && instituteId !== 'ALL' && req.user?.role !== 'SUPER_ADMIN' ? { instituteId } : {}),
+      },
       include: {
         batch: { select: { id: true, name: true, academicYear: true } },
         _count: { select: { assignments: true } },
@@ -418,7 +455,10 @@ export async function updateFeeStructure(req: AuthenticatedRequest, res: Respons
     }
 
     const existing = await prisma.feeStructure.findFirst({
-      where: { id, instituteId },
+      where: {
+        id,
+        ...(instituteId && instituteId !== 'ALL' && req.user?.role !== 'SUPER_ADMIN' ? { instituteId } : {}),
+      },
     });
     if (!existing) {
       return res.status(404).json({ success: false, error: 'Fee structure not found' });
@@ -568,8 +608,19 @@ export function calculateCourseFeeMilestones(
 
 export async function assignFeeToStudent(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    let instituteId = req.instituteId;
+    if (!instituteId || instituteId === 'ALL') {
+      const studentLookup = await prisma.student.findUnique({
+        where: { id: req.body?.studentId },
+        select: { instituteId: true },
+      });
+      if (studentLookup?.instituteId) {
+        instituteId = studentLookup.instituteId;
+      }
+    }
+    if (!instituteId && req.user?.role !== 'SUPER_ADMIN') {
+      return res.status(400).json({ success: false, error: 'Institute context required' });
+    }
 
     const parse = assignFeeSchema.safeParse(req.body);
     if (!parse.success) {
@@ -581,7 +632,10 @@ export async function assignFeeToStudent(req: AuthenticatedRequest, res: Respons
 
     // Verify student belongs to institute
     const student = await prisma.student.findFirst({
-      where: { id: data.studentId, instituteId },
+      where: {
+        id: data.studentId,
+        ...(instituteId && instituteId !== 'ALL' ? { instituteId } : {}),
+      },
     });
     if (!student) {
       return res.status(404).json({ success: false, error: 'Student not found in this institute' });
@@ -589,7 +643,10 @@ export async function assignFeeToStudent(req: AuthenticatedRequest, res: Respons
 
     // Verify feeStructure belongs to institute and load batch info
     const feeStructure = await prisma.feeStructure.findFirst({
-      where: { id: data.feeStructureId, instituteId },
+      where: {
+        id: data.feeStructureId,
+        ...(instituteId && instituteId !== 'ALL' ? { instituteId } : {}),
+      },
       include: { batch: true },
     });
     if (!feeStructure) {
@@ -709,8 +766,19 @@ export async function assignFeeToStudent(req: AuthenticatedRequest, res: Respons
 
 export async function assignFeeToBatch(req: AuthenticatedRequest, res: Response) {
   try {
-    const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    let instituteId = req.instituteId;
+    if (!instituteId || instituteId === 'ALL') {
+      const batchLookup = await prisma.batch.findUnique({
+        where: { id: req.body?.batchId },
+        select: { instituteId: true },
+      });
+      if (batchLookup?.instituteId) {
+        instituteId = batchLookup.instituteId;
+      }
+    }
+    if (!instituteId && req.user?.role !== 'SUPER_ADMIN') {
+      return res.status(400).json({ success: false, error: 'Institute context required' });
+    }
 
     const parse = batchAssignFeeSchema.safeParse(req.body);
     if (!parse.success) {
@@ -722,7 +790,10 @@ export async function assignFeeToBatch(req: AuthenticatedRequest, res: Response)
 
     // Verify batch belongs to institute
     const batch = await prisma.batch.findFirst({
-      where: { id: data.batchId, instituteId },
+      where: {
+        id: data.batchId,
+        ...(instituteId && instituteId !== 'ALL' ? { instituteId } : {}),
+      },
       include: {
         enrollments: {
           where: { isActive: true },
@@ -736,7 +807,10 @@ export async function assignFeeToBatch(req: AuthenticatedRequest, res: Response)
 
     // Verify feeStructure belongs to institute
     const feeStructure = await prisma.feeStructure.findFirst({
-      where: { id: data.feeStructureId, instituteId },
+      where: {
+        id: data.feeStructureId,
+        ...(instituteId && instituteId !== 'ALL' ? { instituteId } : {}),
+      },
     });
     if (!feeStructure) {
       return res.status(404).json({ success: false, error: 'Fee structure not found' });
@@ -834,7 +908,8 @@ export async function assignFeeToBatch(req: AuthenticatedRequest, res: Response)
 export async function listFeeAssignments(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
     const {
       studentId,
@@ -842,17 +917,28 @@ export async function listFeeAssignments(req: AuthenticatedRequest, res: Respons
       feeStructureId,
       academicYear,
       status,
+      franchiseId: queryFranchiseId,
       page = '1',
       limit = '50',
     } = req.query;
+
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
     const pageNum = Math.max(1, parseInt(String(page)) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(String(limit)) || 50));
     const skip = (pageNum - 1) * limitNum;
 
-    const where: any = {
-      student: { instituteId },
-    };
+    const where: any = {};
+    if (instituteId && instituteId !== 'ALL') {
+      where.student = { instituteId };
+    } else if (franchiseId) {
+      where.student = {
+        OR: [
+          { franchiseId: String(franchiseId) },
+          { institute: { franchiseId: String(franchiseId) } },
+        ],
+      };
+    }
 
     if (studentId) where.studentId = String(studentId);
     if (feeStructureId) where.feeStructureId = String(feeStructureId);
@@ -860,7 +946,7 @@ export async function listFeeAssignments(req: AuthenticatedRequest, res: Respons
     if (status) where.status = String(status);
     if (batchId) {
       where.student = {
-        ...where.student,
+        ...(where.student || {}),
         enrollments: { some: { batchId: String(batchId), isActive: true } },
       };
     }
@@ -879,6 +965,10 @@ export async function listFeeAssignments(req: AuthenticatedRequest, res: Respons
               firstName: true,
               lastName: true,
               admissionNumber: true,
+              instituteId: true,
+              franchiseId: true,
+              institute: { select: { id: true, name: true, code: true } },
+              franchise: { select: { id: true, name: true, code: true } },
             },
           },
           feeStructure: {
@@ -897,6 +987,7 @@ export async function listFeeAssignments(req: AuthenticatedRequest, res: Respons
               paidAt: true,
               method: true,
               status: true,
+              gatewayPaymentId: true,
               adjustments: true,
             },
           },
@@ -939,7 +1030,7 @@ export async function getFeeAssignmentById(req: AuthenticatedRequest, res: Respo
     const assignment = await prisma.studentFeeAssignment.findFirst({
       where: {
         id,
-        student: { instituteId },
+        ...(instituteId && instituteId !== 'ALL' && req.user?.role !== 'SUPER_ADMIN' ? { student: { instituteId } } : {}),
       },
       include: {
         student: {
@@ -1014,7 +1105,10 @@ export async function getStudentFeeStatement(req: AuthenticatedRequest, res: Res
 
     // Check student in institute
     const student = await prisma.student.findFirst({
-      where: { id: studentId, instituteId },
+      where: {
+        id: studentId,
+        ...(instituteId && instituteId !== 'ALL' && req.user?.role !== 'SUPER_ADMIN' ? { instituteId } : {}),
+      },
       include: {
         enrollments: {
           where: { isActive: true },
@@ -1336,7 +1430,8 @@ export async function recordPayment(req: AuthenticatedRequest, res: Response) {
 export async function listPayments(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
     const {
       studentId,
@@ -1344,15 +1439,27 @@ export async function listPayments(req: AuthenticatedRequest, res: Response) {
       method,
       startDate,
       endDate,
+      franchiseId: queryFranchiseId,
       page = '1',
       limit = '50',
     } = req.query;
+
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
     const pageNum = Math.max(1, parseInt(String(page)) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(String(limit)) || 50));
     const skip = (pageNum - 1) * limitNum;
 
-    const where: any = { instituteId };
+    const where: any = {};
+    if (instituteId && instituteId !== 'ALL') {
+      where.instituteId = instituteId;
+    } else if (franchiseId) {
+      where.OR = [
+        { franchiseId: String(franchiseId) },
+        { student: { franchiseId: String(franchiseId) } },
+        { institute: { franchiseId: String(franchiseId) } },
+      ];
+    }
     if (studentId) where.studentId = String(studentId);
     if (feeAssignmentId) where.feeAssignmentId = String(feeAssignmentId);
     if (method) where.method = String(method);
@@ -1397,8 +1504,12 @@ export async function listPayments(req: AuthenticatedRequest, res: Response) {
               firstName: true,
               lastName: true,
               admissionNumber: true,
+              franchise: { select: { id: true, name: true, code: true } },
+              institute: { select: { id: true, name: true, code: true } },
             },
           },
+          franchise: { select: { id: true, name: true, code: true } },
+          institute: { select: { id: true, name: true, code: true } },
           feeAssignment: {
             select: {
               id: true,
@@ -1443,13 +1554,14 @@ export async function getReceipt(req: AuthenticatedRequest, res: Response) {
     const where: any = {
       OR: [{ id }, { receiptNumber: id }],
     };
-    if (instituteId && req.user?.role !== 'SUPER_ADMIN') {
+    if (instituteId && instituteId !== 'ALL' && req.user?.role !== 'SUPER_ADMIN') {
       where.instituteId = instituteId;
     }
 
     const payment = await prisma.payment.findFirst({
       where,
       include: {
+        franchise: { select: { id: true, name: true, code: true } },
         institute: {
           select: {
             id: true,
@@ -1815,14 +1927,25 @@ export async function createFeeAdjustment(req: AuthenticatedRequest, res: Respon
 export async function listAdjustments(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
-    const { adjustmentType, page = '1', limit = '50' } = req.query;
+    const { adjustmentType, franchiseId: queryFranchiseId, page = '1', limit = '50' } = req.query;
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
+
     const pageNum = Math.max(1, parseInt(String(page)) || 1);
     const limitNum = Math.min(100, Math.max(1, parseInt(String(limit)) || 50));
     const skip = (pageNum - 1) * limitNum;
 
-    const where: any = { instituteId };
+    const where: any = {};
+    if (instituteId && instituteId !== 'ALL') {
+      where.instituteId = instituteId;
+    } else if (franchiseId) {
+      where.OR = [
+        { payment: { franchiseId: String(franchiseId) } },
+        { feeAssignment: { student: { franchiseId: String(franchiseId) } } },
+      ];
+    }
     if (adjustmentType) where.adjustmentType = String(adjustmentType);
 
     const [total, adjustments] = await Promise.all([
@@ -1839,6 +1962,8 @@ export async function listAdjustments(req: AuthenticatedRequest, res: Response) 
               id: true,
               receiptNumber: true,
               amountPaid: true,
+              franchise: { select: { id: true, name: true, code: true } },
+              institute: { select: { id: true, name: true, code: true } },
               student: { select: { id: true, firstName: true, lastName: true, admissionNumber: true } },
             },
           },
@@ -1846,7 +1971,16 @@ export async function listAdjustments(req: AuthenticatedRequest, res: Response) 
             select: {
               id: true,
               termLabel: true,
-              student: { select: { id: true, firstName: true, lastName: true, admissionNumber: true } },
+              student: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  admissionNumber: true,
+                  franchise: { select: { id: true, name: true, code: true } },
+                  institute: { select: { id: true, name: true, code: true } },
+                },
+              },
             },
           },
         },
@@ -1877,15 +2011,28 @@ export async function listAdjustments(req: AuthenticatedRequest, res: Response) 
 export async function getFinancialSummary(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
-    const { academicYear, batchId } = req.query;
+    const { academicYear, batchId, franchiseId: queryFranchiseId } = req.query;
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
-    const assignmentWhere: any = { student: { instituteId } };
+    const assignmentWhere: any = {};
+    if (instituteId && instituteId !== 'ALL') {
+      assignmentWhere.student = { instituteId };
+    } else if (franchiseId) {
+      assignmentWhere.student = {
+        OR: [
+          { franchiseId: String(franchiseId) },
+          { institute: { franchiseId: String(franchiseId) } },
+        ],
+      };
+    }
+
     if (academicYear) assignmentWhere.academicYear = String(academicYear);
     if (batchId) {
       assignmentWhere.student = {
-        ...assignmentWhere.student,
+        ...(assignmentWhere.student || {}),
         enrollments: { some: { batchId: String(batchId), isActive: true } },
       };
     }
@@ -1954,11 +2101,22 @@ export async function getFinancialSummary(req: AuthenticatedRequest, res: Respon
 export async function getCollectionsReport(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
-    const { startDate, endDate, method } = req.query;
+    const { startDate, endDate, method, franchiseId: queryFranchiseId } = req.query;
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
-    const where: any = { instituteId, status: 'SUCCESS' };
+    const where: any = { status: 'SUCCESS' };
+    if (instituteId && instituteId !== 'ALL') {
+      where.instituteId = instituteId;
+    } else if (franchiseId) {
+      where.OR = [
+        { franchiseId: String(franchiseId) },
+        { student: { franchiseId: String(franchiseId) } },
+        { institute: { franchiseId: String(franchiseId) } },
+      ];
+    }
     if (method) where.method = String(method);
 
     if (startDate || endDate) {
@@ -1979,7 +2137,18 @@ export async function getCollectionsReport(req: AuthenticatedRequest, res: Respo
       where,
       orderBy: { paidAt: 'desc' },
       include: {
-        student: { select: { id: true, firstName: true, lastName: true, admissionNumber: true } },
+        student: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            admissionNumber: true,
+            franchise: { select: { id: true, name: true, code: true } },
+            institute: { select: { id: true, name: true, code: true } },
+          },
+        },
+        franchise: { select: { id: true, name: true, code: true } },
+        institute: { select: { id: true, name: true, code: true } },
         feeAssignment: {
           select: {
             id: true,
@@ -2041,19 +2210,30 @@ export async function getCollectionsReport(req: AuthenticatedRequest, res: Respo
 export async function getOutstandingReport(req: AuthenticatedRequest, res: Response) {
   try {
     const instituteId = req.instituteId;
-    if (!instituteId) return res.status(400).json({ success: false, error: 'Institute context required' });
+    const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+    if (!instituteId && !isSuperAdmin) return res.status(400).json({ success: false, error: 'Institute context required' });
 
-    const { batchId, academicYear, isOverdueOnly } = req.query;
+    const { batchId, academicYear, isOverdueOnly, franchiseId: queryFranchiseId } = req.query;
+    const franchiseId = (queryFranchiseId as string) || req.franchiseId;
 
     const where: any = {
-      student: { instituteId },
       status: { in: [PaymentStatus.PENDING, PaymentStatus.PARTIALLY_PAID, PaymentStatus.OVERDUE] },
     };
+    if (instituteId && instituteId !== 'ALL') {
+      where.student = { instituteId };
+    } else if (franchiseId) {
+      where.student = {
+        OR: [
+          { franchiseId: String(franchiseId) },
+          { institute: { franchiseId: String(franchiseId) } },
+        ],
+      };
+    }
 
     if (academicYear) where.academicYear = String(academicYear);
     if (batchId) {
       where.student = {
-        ...where.student,
+        ...(where.student || {}),
         enrollments: { some: { batchId: String(batchId), isActive: true } },
       };
     }
@@ -2068,6 +2248,8 @@ export async function getOutstandingReport(req: AuthenticatedRequest, res: Respo
             firstName: true,
             lastName: true,
             admissionNumber: true,
+            franchise: { select: { id: true, name: true, code: true } },
+            institute: { select: { id: true, name: true, code: true } },
           },
         },
         feeStructure: { select: { id: true, name: true, frequency: true } },
