@@ -1,5 +1,6 @@
 import { Prisma, PaymentMethod, SalaryPayer, SalaryType, PayrollStatus, PayrollPaymentStatus, PayrollAdjustmentType, PayrollAdjustmentCategory } from '@prisma/client';
 import { prisma } from '../../prisma.js';
+import XLSX from 'xlsx';
 
 export interface AuthContextUser {
   userId: string;
@@ -1338,6 +1339,179 @@ export class PayrollService {
     ]);
 
     return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+  }
+
+  /**
+   * 14b. EXPORT PAYROLL REGISTER EXCEL (.XLSX)
+   * Generates a fully formatted .xlsx Excel file with proper columns, cell formats, spacing, and summary totals
+   */
+  public async exportPayrollRegisterExcel(params: {
+    salaryMonth?: number;
+    salaryYear?: number;
+    franchiseId?: string;
+    currentUser: AuthContextUser;
+  }): Promise<Buffer> {
+    if (params.currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can export payroll registers.');
+    }
+
+    const records = await this.listPayrollRecords({
+      ...params,
+      page: 1,
+      limit: 10000,
+    });
+
+    const monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+    const monthStr = params.salaryMonth ? (monthNames[params.salaryMonth - 1] || `Month ${params.salaryMonth}`) : 'All Months';
+    const yearStr = params.salaryYear ? String(params.salaryYear) : 'All Years';
+
+    const titleRow = ['DIGITALGHURU ACADEMY - TRAINER MONTHLY PAYROLL REGISTER'];
+    const metaRow = [
+      `Salary Period: ${monthStr} ${yearStr} | Central Operating Expense | Generated: ${new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+    ];
+
+    const headers = [
+      'Sl. No.',
+      'Payslip Number',
+      'Trainer Name',
+      'Employee Code',
+      'Designation',
+      'Franchise Center',
+      'Campus Branch',
+      'Salary Period',
+      'Basic Salary (₹)',
+      'Allowances (₹)',
+      'Bonus / Additions (₹)',
+      'Gross Salary (₹)',
+      'Deductions (₹)',
+      'Net Payable (₹)',
+      'Amount Paid (₹)',
+      'Pending Balance (₹)',
+      'Approval Status',
+      'Payment Status',
+      'Latest Payment Date',
+    ];
+
+    let totalBasic = 0;
+    let totalAllowances = 0;
+    let totalBonuses = 0;
+    let totalGross = 0;
+    let totalDeductions = 0;
+    let totalNet = 0;
+    let totalPaid = 0;
+    let totalBalance = 0;
+
+    const dataRows = records.records.map((r, idx) => {
+      const basic = Number(r.basicSalary) || 0;
+      const allowances = Number(r.allowances) || 0;
+      const bonus = Number(r.bonusAdditions) || 0;
+      const deductions = Number(r.totalDeductions) || 0;
+      const gross = (Number(r.grossSalary) || 0) + bonus;
+      const net = Number(r.netPayable) || 0;
+      const paid = Number(r.amountPaid) || 0;
+      const balance = Number(r.remainingBalance) || 0;
+
+      totalBasic += basic;
+      totalAllowances += allowances;
+      totalBonuses += bonus;
+      totalGross += gross;
+      totalDeductions += deductions;
+      totalNet += net;
+      totalPaid += paid;
+      totalBalance += balance;
+
+      const latestPaymentDate = r.payments && r.payments.length > 0 && r.payments[0].paymentDate
+        ? new Date(r.payments[0].paymentDate).toLocaleDateString('en-IN')
+        : 'N/A';
+
+      const recordMonthName = monthNames[r.salaryMonth - 1] || String(r.salaryMonth);
+
+      return [
+        idx + 1,
+        r.payslipNumber,
+        r.staffProfile?.user?.fullName || '',
+        r.staffProfile?.employeeCode || 'N/A',
+        r.staffProfile?.designation || 'Trainer',
+        r.franchise?.name || 'Central Head Office',
+        r.institute?.name || 'Main Campus',
+        `${recordMonthName} ${r.salaryYear}`,
+        basic,
+        allowances,
+        bonus,
+        gross,
+        deductions,
+        net,
+        paid,
+        balance,
+        r.status,
+        r.paymentStatus,
+        latestPaymentDate,
+      ];
+    });
+
+    const totalsRow = [
+      '',
+      'TOTALS',
+      `${records.records.length} Trainers`,
+      '',
+      '',
+      '',
+      '',
+      '',
+      totalBasic,
+      totalAllowances,
+      totalBonuses,
+      totalGross,
+      totalDeductions,
+      totalNet,
+      totalPaid,
+      totalBalance,
+      '',
+      '',
+      '',
+    ];
+
+    const aoa = [
+      titleRow,
+      metaRow,
+      [],
+      headers,
+      ...dataRows,
+      [],
+      totalsRow,
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+    // Set custom column widths for generous, readable spacing
+    ws['!cols'] = [
+      { wch: 8 },  // Sl. No.
+      { wch: 22 }, // Payslip Number
+      { wch: 26 }, // Trainer Name
+      { wch: 20 }, // Employee Code
+      { wch: 22 }, // Designation
+      { wch: 28 }, // Franchise Center
+      { wch: 28 }, // Campus Branch
+      { wch: 20 }, // Salary Month/Year
+      { wch: 18 }, // Basic Salary (₹)
+      { wch: 18 }, // Allowances (₹)
+      { wch: 22 }, // Bonus / Additions (₹)
+      { wch: 18 }, // Gross Salary (₹)
+      { wch: 18 }, // Deductions (₹)
+      { wch: 20 }, // Net Payable (₹)
+      { wch: 18 }, // Amount Paid (₹)
+      { wch: 20 }, // Pending Balance (₹)
+      { wch: 18 }, // Approval Status
+      { wch: 18 }, // Payment Status
+      { wch: 20 }, // Latest Payment Date
+    ];
+
+    XLSX.utils.book_append_sheet(wb, ws, 'Payroll Register');
+    return XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   }
 
   /**
