@@ -123,46 +123,48 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
         {/* Franchise Operations Card */}
         <div
           onClick={() => onNavigateTab?.('franchise_management')}
-          className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-slate-800 relative overflow-hidden"
+          className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-slate-800 relative overflow-hidden flex flex-col justify-between"
         >
           <div className="absolute right-0 top-0 -mt-6 -mr-6 w-36 h-36 bg-[#006FFF]/10 rounded-full blur-2xl group-hover:bg-[#006FFF]/20 transition-all pointer-events-none" />
-          <div className="flex items-start justify-between">
-            <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
-              <Building2 className="w-6 h-6" />
+          <div>
+            <div className="flex items-start justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+                <Building2 className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-1 text-xs font-bold text-amber-300 group-hover:translate-x-1 transition-transform">
+                <span>Open Franchise Console</span>
+                <ArrowRight className="w-4 h-4" />
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-amber-300 group-hover:translate-x-1 transition-transform">
-              <span>Open Franchise Console</span>
-              <ArrowRight className="w-4 h-4" />
+
+            <div className="mt-5 space-y-1">
+              <div className="text-xl font-bold text-white flex items-center gap-2.5">
+                Franchise Governance &amp; Partners
+              </div>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Manage franchise centers, annual master agreements, royalty revenue sharing, and authorized campus branches.
+              </p>
             </div>
           </div>
 
-          <div className="mt-5 space-y-1">
-            <div className="text-xl font-bold text-white flex items-center gap-2.5">
-              Franchise Governance &amp; Partners
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Manage franchise centers, annual master agreements, royalty revenue sharing, and authorized campus branches.
-            </p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
+          <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Centers</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block whitespace-nowrap">Total Centers</span>
                 <span className="text-lg font-black text-white">{totalFranchises}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800 hidden xs:block" />
+              <div className="h-6 w-px bg-slate-800 shrink-0" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 block">Active Status</span>
+                <span className="text-[10px] uppercase font-bold text-emerald-400 block whitespace-nowrap">Active Status</span>
                 <span className="text-lg font-black text-emerald-400">{activeFranchises}</span>
               </div>
-              <div className="h-6 w-px bg-slate-800 hidden xs:block" />
+              <div className="h-6 w-px bg-slate-800 shrink-0" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-slate-400 block">Campuses</span>
+                <span className="text-[10px] uppercase font-bold text-slate-400 block whitespace-nowrap">Campuses</span>
                 <span className="text-lg font-black text-amber-300">{totalBranches}</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
+            <span className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-amber-400 group-hover:text-slate-950 transition-colors shrink-0 whitespace-nowrap">
               Manage Centers &rarr;
             </span>
           </div>
@@ -171,46 +173,48 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
         {/* Global Course Curriculum Card */}
         <div
           onClick={() => onNavigateTab?.('course_management')}
-          className="p-6 rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-emerald-800/50 relative overflow-hidden"
+          className="p-6 rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-emerald-800/50 relative overflow-hidden flex flex-col justify-between"
         >
           <div className="absolute right-0 top-0 -mt-6 -mr-6 w-36 h-36 bg-emerald-500/10 rounded-full blur-2xl group-hover:bg-emerald-500/20 transition-all pointer-events-none" />
-          <div className="flex items-start justify-between">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-400/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
-              <BookOpen className="w-6 h-6" />
+          <div>
+            <div className="flex items-start justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-400/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0">
+                <BookOpen className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-1 text-xs font-bold text-emerald-300 group-hover:translate-x-1 transition-transform">
+                <span>Open Course Studio</span>
+                <ArrowRight className="w-4 h-4" />
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-emerald-300 group-hover:translate-x-1 transition-transform">
-              <span>Open Course Studio</span>
-              <ArrowRight className="w-4 h-4" />
+
+            <div className="mt-5 space-y-1">
+              <div className="text-xl font-bold text-white flex items-center gap-2.5">
+                Course Studio &amp; Curriculum
+              </div>
+              <p className="text-xs text-emerald-100/70 leading-relaxed">
+                Design master courses, author video modules &amp; downloadable resources, and govern franchise permission offerings.
+              </p>
             </div>
           </div>
 
-          <div className="mt-5 space-y-1">
-            <div className="text-xl font-bold text-white flex items-center gap-2.5">
-              Course Studio &amp; Curriculum
-            </div>
-            <p className="text-xs text-emerald-100/70 leading-relaxed">
-              Design master courses, author video modules &amp; downloadable resources, and govern franchise permission offerings.
-            </p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-emerald-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
+          <div className="mt-5 pt-4 border-t border-emerald-800/60 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-300/80 block">Total Catalog</span>
+                <span className="text-[10px] uppercase font-bold text-emerald-300/80 block whitespace-nowrap">Total Catalog</span>
                 <span className="text-lg font-black text-white">{totalCourses}</span>
               </div>
-              <div className="h-6 w-px bg-emerald-800/60 hidden xs:block" />
+              <div className="h-6 w-px bg-emerald-800/60 shrink-0" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-400 block">Published Live</span>
+                <span className="text-[10px] uppercase font-bold text-emerald-400 block whitespace-nowrap">Published Live</span>
                 <span className="text-lg font-black text-emerald-300">{publishedCourses}</span>
               </div>
-              <div className="h-6 w-px bg-emerald-800/60 hidden xs:block" />
+              <div className="h-6 w-px bg-emerald-800/60 shrink-0" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-emerald-300/80 block">Draft Studio</span>
+                <span className="text-[10px] uppercase font-bold text-emerald-300/80 block whitespace-nowrap">Draft Studio</span>
                 <span className="text-lg font-black text-amber-300">{totalCourses - publishedCourses}</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
+            <span className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-emerald-400 group-hover:text-slate-950 transition-colors shrink-0 whitespace-nowrap">
               Manage Catalog &rarr;
             </span>
           </div>
@@ -219,41 +223,43 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
         {/* Central Trainer Directory Card */}
         <div
           onClick={() => onNavigateTab?.('staff')}
-          className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-sky-800/40 relative overflow-hidden"
+          className="p-6 rounded-3xl bg-gradient-to-br from-slate-900 via-sky-950 to-slate-900 text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer group border border-sky-800/40 relative overflow-hidden flex flex-col justify-between"
         >
           <div className="absolute right-0 top-0 -mt-6 -mr-6 w-36 h-36 bg-[#006FFF]/10 rounded-full blur-2xl group-hover:bg-[#006FFF]/20 transition-all pointer-events-none" />
-          <div className="flex items-start justify-between">
-            <div className="w-12 h-12 rounded-2xl bg-sky-400/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
-              <Users className="w-6 h-6" />
+          <div>
+            <div className="flex items-start justify-between">
+              <div className="w-12 h-12 rounded-2xl bg-sky-400/20 border border-sky-400/30 flex items-center justify-center text-sky-300 shrink-0">
+                <Users className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-1 text-xs font-bold text-sky-300 group-hover:translate-x-1 transition-transform">
+                <span>Open Trainer Directory</span>
+                <ArrowRight className="w-4 h-4" />
+              </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-bold text-sky-300 group-hover:translate-x-1 transition-transform">
-              <span>Open Trainer Directory</span>
-              <ArrowRight className="w-4 h-4" />
+
+            <div className="mt-5 space-y-1">
+              <div className="text-xl font-bold text-white flex items-center gap-2.5">
+                Trainer Directory
+              </div>
+              <p className="text-xs text-sky-100/70 leading-relaxed">
+                Centrally monitor trainer directory, view franchise affiliations, and oversee assigned faculty across branches.
+              </p>
             </div>
           </div>
 
-          <div className="mt-5 space-y-1">
-            <div className="text-xl font-bold text-white flex items-center gap-2.5">
-              Trainer Directory
-            </div>
-            <p className="text-xs text-sky-100/70 leading-relaxed">
-              Centrally monitor trainer directory, view franchise affiliations, and oversee assigned faculty across branches.
-            </p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-sky-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-3 xs:gap-4 flex-wrap">
+          <div className="mt-5 pt-4 border-t border-sky-800/50 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
               <div>
-                <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Directory Scope</span>
-                <span className="text-sm font-bold text-white">Central HQ</span>
+                <span className="text-[10px] uppercase font-bold text-sky-300/80 block whitespace-nowrap">Directory Scope</span>
+                <span className="text-sm font-bold text-white whitespace-nowrap">Central HQ</span>
               </div>
-              <div className="h-6 w-px bg-sky-800/60 hidden xs:block" />
+              <div className="h-6 w-px bg-sky-800/60 shrink-0" />
               <div>
-                <span className="text-[10px] uppercase font-bold text-sky-300/80 block">Access Mode</span>
-                <span className="text-sm font-bold text-sky-300">Cross-Franchise</span>
+                <span className="text-[10px] uppercase font-bold text-sky-300/80 block whitespace-nowrap">Access Mode</span>
+                <span className="text-sm font-bold text-sky-300 whitespace-nowrap">Cross-Franchise</span>
               </div>
             </div>
-            <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-[#006FFF] group-hover:text-white transition-colors self-start sm:self-auto shrink-0 whitespace-nowrap">
+            <span className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-200 group-hover:bg-[#006FFF] group-hover:text-white transition-colors shrink-0 whitespace-nowrap">
               View Trainers &rarr;
             </span>
           </div>
