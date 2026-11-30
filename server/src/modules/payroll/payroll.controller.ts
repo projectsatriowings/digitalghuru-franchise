@@ -522,6 +522,35 @@ export async function exportPayrollRegisterCsvHandler(req: AuthenticatedRequest,
   }
 }
 
+export async function exportPayrollRegisterExcelHandler(req: AuthenticatedRequest, res: Response) {
+  try {
+    const authUser = await resolveAuthUser(req);
+    const { salaryMonth, salaryYear, franchiseId } = req.query;
+
+    const excelBuffer = await payrollService.exportPayrollRegisterExcel({
+      salaryMonth: salaryMonth ? Number(salaryMonth) : undefined,
+      salaryYear: salaryYear ? Number(salaryYear) : undefined,
+      franchiseId: franchiseId as string,
+      currentUser: authUser,
+    });
+
+    const monthStr = salaryMonth ? `_${String(salaryMonth).padStart(2, '0')}` : '';
+    const yearStr = salaryYear ? `_${salaryYear}` : '';
+    res.setHeader(
+      'Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="Payroll_Register${yearStr}${monthStr}.xlsx"`
+    );
+    return res.status(200).send(excelBuffer);
+  } catch (err: any) {
+    const status = err.message.startsWith('Forbidden') ? 403 : 500;
+    return res.status(status).json({ success: false, error: err.message || 'Failed to export Excel spreadsheet.' });
+  }
+}
+
 export async function getFranchisePayrollStatusHandler(req: AuthenticatedRequest, res: Response) {
   try {
     const authUser = await resolveAuthUser(req);

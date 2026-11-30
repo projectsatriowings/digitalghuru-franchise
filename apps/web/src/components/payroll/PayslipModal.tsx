@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { PayslipData } from '../../types';
 import { formatCurrency } from '@tuition/shared';
+import BRANDING from '../../config/branding';
 import {
   X,
   Printer,
@@ -90,13 +91,21 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({ isOpen, onClose, pay
           {/* Header */}
           <div className="border-b-2 border-slate-800 pb-5 mb-6 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2.5 mb-1.5">
-                <div className="w-8 h-8 rounded-lg bg-[#006FFF] text-white flex items-center justify-center font-black text-sm">
-                  DG
-                </div>
+              <div className="flex items-center gap-3 mb-1.5">
+                <img
+                  src={BRANDING.logo.navbar}
+                  alt={BRANDING.companyName}
+                  className="h-10 sm:h-12 w-auto object-contain shrink-0"
+                  onError={(e) => {
+                    const img = e.currentTarget as HTMLImageElement;
+                    if (!img.src.includes('logo-final')) {
+                      img.src = BRANDING.logo.full;
+                    }
+                  }}
+                />
                 <div>
                   <h1 className="text-xl font-black text-slate-900 tracking-tight font-display">
-                    DIGITALGHURU ACADEMY
+                    {payslip.companyName || 'DIGITALGHURU ACADEMY'}
                   </h1>
                   <p className="text-xs text-slate-500 font-medium">
                     {payslip.franchiseName} &bull; {payslip.branchName}
