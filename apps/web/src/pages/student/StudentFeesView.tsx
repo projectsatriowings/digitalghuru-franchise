@@ -393,8 +393,16 @@ export const StudentFeesView: React.FC = () => {
                         minute: '2-digit',
                       })}
                     </td>
-                    <td className="px-4 py-3 font-mono font-bold text-slate-900">
-                      {p.receiptNumber}
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => openReceipt(p.id)}
+                        className="font-mono font-bold text-[#006FFF] hover:text-[#0052cc] hover:underline flex items-center gap-1.5 cursor-pointer group"
+                        title="View & Print Official Receipt"
+                      >
+                        <Printer className="w-3.5 h-3.5 opacity-70 group-hover:opacity-100 group-hover:scale-110 transition-all text-[#006FFF]" />
+                        <span>{p.receiptNumber}</span>
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {p.feeName} <span className="text-slate-400">({p.termLabel || 'Installment'})</span>

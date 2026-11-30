@@ -996,7 +996,17 @@ export const FeesManagement: React.FC = () => {
 
                       return (
                         <tr key={p.id} className="hover:bg-[#F8FAFC]/50 transition-colors">
-                          <td className="py-3 px-4 font-mono font-bold text-[#006FFF]">{p.receiptNumber}</td>
+                          <td className="py-3 px-4">
+                            <button
+                              type="button"
+                              onClick={() => openReceipt(p.id)}
+                              className="font-mono font-bold text-[#006FFF] hover:text-[#0052cc] hover:underline flex items-center gap-1.5 text-left cursor-pointer group"
+                              title="Click to view & print Official Digital Ghuru Receipt"
+                            >
+                              <Printer className="w-3.5 h-3.5 text-[#006FFF] group-hover:scale-110 transition-transform" />
+                              <span>{p.receiptNumber}</span>
+                            </button>
+                          </td>
                           <td className="py-3 px-4 font-semibold text-[#0F172A]">
                             {p.student?.firstName} {p.student?.lastName}
                           </td>
@@ -1032,10 +1042,12 @@ export const FeesManagement: React.FC = () => {
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => openReceipt(p.id)}
-                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#006FFF]/10 hover:bg-[#006FFF] text-[#006FFF] hover:text-white border border-[#E2E8F0] transition-all flex items-center gap-1 shadow-sm"
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#006FFF] hover:bg-[#0058D4] text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                                title="Print Official Receipt"
                               >
-                                <Printer className="w-3 h-3" /> Receipt
+                                <Printer className="w-3.5 h-3.5" /> View Receipt
                               </button>
 
                               {isAdmin && netRetained > 0 && (
