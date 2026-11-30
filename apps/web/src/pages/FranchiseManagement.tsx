@@ -1557,10 +1557,10 @@ export const FranchiseManagement: React.FC = () => {
       )}
 
       {/* Tabs Bar */}
-      <div className="flex flex-wrap border-b border-slate-200 bg-white px-4 rounded-t-xl gap-6">
+      <div className="flex border-b border-slate-200 bg-white px-3 sm:px-4 rounded-t-xl gap-2 sm:gap-6 overflow-x-auto scrollbar-none">
         <button
           onClick={() => setActiveTab('franchises')}
-          className={`py-3.5 px-2 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'franchises'
+          className={`py-3.5 px-2 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${activeTab === 'franchises'
             ? 'border-[#006FFF] text-[#006FFF]'
             : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
@@ -1570,7 +1570,7 @@ export const FranchiseManagement: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('installments')}
-          className={`py-3.5 px-2 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'installments'
+          className={`py-3.5 px-2 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${activeTab === 'installments'
             ? 'border-[#006FFF] text-[#006FFF]'
             : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
@@ -1580,7 +1580,7 @@ export const FranchiseManagement: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('agreements')}
-          className={`py-3.5 px-2 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'agreements'
+          className={`py-3.5 px-2 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${activeTab === 'agreements'
             ? 'border-[#006FFF] text-[#006FFF]'
             : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
@@ -1590,7 +1590,7 @@ export const FranchiseManagement: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('monthly_settlements')}
-          className={`py-3.5 px-2 text-sm font-bold border-b-2 transition-all flex items-center gap-2 ${activeTab === 'monthly_settlements'
+          className={`py-3.5 px-2 text-xs sm:text-sm font-bold border-b-2 transition-all flex items-center gap-2 shrink-0 ${activeTab === 'monthly_settlements'
             ? 'border-[#006FFF] text-[#006FFF]'
             : 'border-transparent text-slate-600 hover:text-slate-900'
             }`}
@@ -1618,8 +1618,8 @@ export const FranchiseManagement: React.FC = () => {
             </div>
           </div>
 
-          <div className="w-full rounded-xl border border-slate-200 bg-white shadow-xs overflow-visible">
-            <table className="w-full text-left text-xs table-auto">
+          <div className="w-full rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+            <table className="w-full text-left text-xs table-auto min-w-[700px]">
               <thead className="bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-3.5 whitespace-nowrap w-24">Code</th>
