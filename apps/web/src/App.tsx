@@ -92,7 +92,7 @@ const AppContent: React.FC = () => {
   const { isDevMode } = useDevMode();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [currentTab, setCurrentTab] = useState<string>(() => {
-    const raw = window.location.pathname.replace(/^\//, '').trim();
+    const raw = decodeURIComponent(window.location.pathname.replace(/^\//, '').trim()).replace(/\s+/g, '_');
     if (raw && raw !== '/') {
       const normalized = raw === 'learning_materials' ? 'materials' : raw;
       if (normalized === 'question_generator' && !isDevModeEnabled()) {
@@ -112,10 +112,14 @@ const AppContent: React.FC = () => {
       return;
     }
 
-    const raw = window.location.pathname.replace(/^\//, '').trim();
+    const raw = decodeURIComponent(window.location.pathname.replace(/^\//, '').trim()).replace(/\s+/g, '_');
     const targetTab = raw === 'learning_materials' ? 'materials' : raw;
     if (targetTab && isTabAllowedForRole(targetTab, user.role, isDevMode)) {
       setCurrentTab(targetTab);
+      // Clean up the URL if it contained spaces or was unnormalized
+      if (window.location.pathname !== `/${targetTab}`) {
+        window.history.replaceState({}, '', `/${targetTab}`);
+      }
     } else {
       const defaultTab = getDefaultTabForRole(user.role);
       setCurrentTab(defaultTab);
@@ -127,14 +131,14 @@ const AppContent: React.FC = () => {
     const handleTabChange = (e: any) => {
       const { tab } = e.detail || {};
       if (tab) {
-        const normalized = tab === 'learning_materials' ? 'materials' : tab;
+        const normalized = (tab === 'learning_materials' ? 'materials' : tab).replace(/\s+/g, '_');
         if (!user || isTabAllowedForRole(normalized, user.role, isDevModeEnabled())) {
           setCurrentTab(normalized);
         }
       }
     };
     const handlePopState = () => {
-      const raw = window.location.pathname.replace(/^\//, '').trim();
+      const raw = decodeURIComponent(window.location.pathname.replace(/^\//, '').trim()).replace(/\s+/g, '_');
       if (raw) {
         const normalized = raw === 'learning_materials' ? 'materials' : raw;
         if (!user || isTabAllowedForRole(normalized, user.role, isDevModeEnabled())) {
