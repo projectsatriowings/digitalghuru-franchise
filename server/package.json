@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "db:inspect": "tsx scripts/inspect-db.ts",
     "db:backup": "tsx scripts/backup-database.ts",
+    "db:restore": "tsx scripts/restore-database.ts",
     "prisma:generate": "npx prisma@5 generate",
     "prisma:migrate": "npx prisma@5 migrate dev",
     "prisma:deploy": "npx prisma@5 migrate deploy",
