@@ -43,11 +43,17 @@ export default defineConfig({
         changeOrigin: true,
         timeout: 0,
         proxyTimeout: 0,
-        // Suppress benign ECONNRESET / EPIPE errors when client navigates away or SSE connection is refreshed
+        // Suppress benign ECONNRESET / EPIPE / SSE disconnect logs when browser tab is refreshed or navigates away
         configure: (proxy, _options) => {
-          proxy.on('error', (err: any, _req, res: any) => {
-            if (err.code === 'ECONNRESET' || err.code === 'EPIPE' || err.code === 'ECONNABORTED') {
-              // Expected when client disconnects SSE stream
+          proxy.on('error', (err: any, req: any, res: any) => {
+            const isSse = req?.url?.includes('/notifications/stream');
+            if (
+              err.code === 'ECONNRESET' ||
+              err.code === 'EPIPE' ||
+              err.code === 'ECONNABORTED' ||
+              isSse
+            ) {
+              // Benign browser disconnect on SSE stream or page navigation
               return;
             }
             console.error('[vite-proxy error]', err.message);
