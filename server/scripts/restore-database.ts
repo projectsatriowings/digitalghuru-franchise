@@ -1,6 +1,20 @@
-import { prisma } from '../src/prisma';
-import fs from 'fs';
+import dotenv from 'dotenv';
 import path from 'path';
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+
+import { PrismaClient } from '@prisma/client';
+import fs from 'fs';
+
+// Prefer DIRECT_URL (direct unpooled Postgres connection) for database administrative scripts
+const connectionUrl = process.env.DIRECT_URL || process.env.DATABASE_URL;
+const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: connectionUrl,
+    },
+  },
+  log: ['error'],
+});
 
 function escapeSqlValue(val: any): string {
   if (val === null || val === undefined) return 'NULL';
@@ -12,6 +26,93 @@ function escapeSqlValue(val: any): string {
   }
   return `'${String(val).replace(/'/g, "''")}'`;
 }
+
+// Preferred topological dependency order so parent tables populate before children
+const DEPENDENCY_ORDER = [
+  // 1. Root / Independent Tables
+  'User',
+  'Franchise',
+  'CourseCategory',
+  'Subject',
+  'FeeStructure',
+  'AdmissionSequence',
+  'PasswordResetToken',
+
+  // 2. Secondary Entities (depend on User/Franchise/Category)
+  'Institute',
+  'GlobalCourse',
+  'ParentProfile',
+  'StaffProfile',
+
+  // 3. Middle Entities (depend on Institute/Course/Profile)
+  'InstituteMembership',
+  'FranchiseAgreement',
+  'CourseCurriculumVersion',
+  'CourseSlugAlias',
+  'Batch',
+  'Student',
+  'StaffQualification',
+  'StaffExperience',
+  'StaffDocument',
+  'StaffWFHAuthorization',
+  'WFHAuthorizationStaff',
+
+  // 4. Assignments & Progress
+  'BatchSubject',
+  'StaffBatchAssignment',
+  'StudentEnrollment',
+  'StudentParentRelation',
+  'StudentFeeAssignment',
+  'CourseModule',
+  'FranchiseCourseSelection',
+  'TrainerSalaryAssignment',
+
+  // 5. Chapters, Payments, Settlements
+  'CourseChapter',
+  'Payment',
+  'PaymentAdjustment',
+  'OnlinePaymentOrder',
+  'FranchiseSettlement',
+  'SettlementAdjustment',
+  'SettlementTransfer',
+  'ManualBankTransfer',
+  'PayrollRecord',
+  'PayrollAdjustment',
+  'SalaryPayment',
+
+  // 6. Lessons, Interactions, Exams, Quizzes
+  'LessonAttachment',
+  'CourseEnrollment',
+  'StudentLessonProgress',
+  'StudentXpLedger',
+  'CourseCertificate',
+  'MaterialInteraction',
+  'Examination',
+  'ExamMark',
+  'HomeworkSubmission',
+  'Quiz',
+  'QuizQuestion',
+  'QuizOption',
+  'QuizAttempt',
+  'QuizAnswer',
+
+  // 7. Communications, Logs, Events
+  'AttendanceEvent',
+  'StaffAttendanceSession',
+  'StaffAttendanceEvent',
+  'StaffOnlineClassLog',
+  'Conversation',
+  'ConversationMember',
+  'Message',
+  'Notification',
+  'InAppNotification',
+  'SmsNotification',
+  'DevicePushToken',
+  'ParentFeedback',
+  'ParentReview',
+  'ProgressFeedback',
+  'AuditLog',
+];
 
 async function restoreDatabase() {
   console.log('================================================================');
@@ -55,29 +156,31 @@ async function restoreDatabase() {
   const data: Record<string, any[]> = backup.data || {};
   const tableNames = Object.keys(data);
 
+  // Filter only tables that actually contain rows
   const tablesWithData = tableNames.filter((t) => (data[t] || []).length > 0);
+
+  // Sort tables by our topological dependency order
+  tablesWithData.sort((a, b) => {
+    const idxA = DEPENDENCY_ORDER.indexOf(a);
+    const idxB = DEPENDENCY_ORDER.indexOf(b);
+    const rankA = idxA === -1 ? 999 : idxA;
+    const rankB = idxB === -1 ? 999 : idxB;
+    return rankA - rankB;
+  });
+
   console.log(`Found ${tablesWithData.length} tables with data to restore.`);
 
-  // 1. Truncate existing tables in target database
-  console.log('\n[1/2] Cleaning target tables (TRUNCATE CASCADE)...');
-  for (const table of tablesWithData) {
-    try {
-      await prisma.$executeRawUnsafe(`TRUNCATE TABLE "${table}" CASCADE;`);
-    } catch (e: any) {
-      // Table might not exist yet or already empty
-    }
-  }
-
-  // 2. Multi-pass insertion to resolve foreign key dependencies without requiring SUPERUSER
-  console.log('\n[2/2] Restoring records with dependency-aware multi-pass insert...');
+  // Dependency-aware multi-pass insert with ON CONFLICT DO NOTHING (no SUPERUSER / TRUNCATE needed)
+  console.log('\nRestoring records with dependency-aware multi-pass insertion...');
 
   let pendingTables = [...tablesWithData];
   let pass = 1;
-  const maxPasses = 10;
+  const maxPasses = 8;
   let totalRestored = 0;
+  const successfullyRestored = new Set<string>();
 
   while (pendingTables.length > 0 && pass <= maxPasses) {
-    console.log(`\n--- Pass ${pass}: Attempting ${pendingTables.length} pending tables ---`);
+    console.log(`\n--- Pass ${pass}: Attempting ${pendingTables.length} tables ---`);
     const nextPending: string[] = [];
     let insertedInThisPass = 0;
 
@@ -94,12 +197,14 @@ async function restoreDatabase() {
             .map((r) => `(${columns.map((c) => escapeSqlValue(r[c])).join(', ')})`)
             .join(',\n');
 
+          // Use ON CONFLICT DO NOTHING to prevent duplicate errors safely
           await prisma.$executeRawUnsafe(
-            `INSERT INTO "${table}" (${colList}) VALUES ${valuesList};`
+            `INSERT INTO "${table}" (${colList}) VALUES ${valuesList} ON CONFLICT DO NOTHING;`
           );
         }
 
         console.log(`  ✓ Restored "${table}" (${rows.length} rows)`);
+        successfullyRestored.add(table);
         totalRestored += rows.length;
         insertedInThisPass++;
       } catch (err: any) {
@@ -108,14 +213,14 @@ async function restoreDatabase() {
           // Parent table not yet populated; retry in next pass
           nextPending.push(table);
         } else {
-          console.error(`  ✗ Error restoring "${table}":`, msg.substring(0, 160));
+          console.error(`  ✗ Error restoring "${table}":`, msg.substring(0, 150));
           nextPending.push(table);
         }
       }
     }
 
     if (insertedInThisPass === 0 && nextPending.length > 0) {
-      console.warn(`\n[Warning] Could not resolve remaining ${nextPending.length} tables in pass ${pass}:`, nextPending);
+      console.warn(`\n[Notice] No additional tables could be resolved in pass ${pass}.`);
       break;
     }
 
@@ -124,12 +229,12 @@ async function restoreDatabase() {
   }
 
   console.log('\n================================================================');
-  console.log(' DATABASE RESTORE COMPLETED');
+  console.log(' DATABASE RESTORE SUMMARY');
   console.log('================================================================');
-  console.log(` Total Tables Restored:  ${tablesWithData.length - pendingTables.length} / ${tablesWithData.length}`);
-  console.log(` Total Records Restored: ${totalRestored}`);
+  console.log(` Total Tables Restored:  ${successfullyRestored.size} / ${tablesWithData.length}`);
+  console.log(` Total Records Processed: ${totalRestored}`);
   if (pendingTables.length > 0) {
-    console.log(` Tables with Pending Issues: ${pendingTables.join(', ')}`);
+    console.log(` Tables with Pending Dependencies: ${pendingTables.join(', ')}`);
   } else {
     console.log(' All tables restored with 100% success!');
   }
