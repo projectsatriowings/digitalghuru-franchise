@@ -36,7 +36,8 @@ export async function createOrUpdateSalaryAssignmentHandler(req: AuthenticatedRe
     if (!staffProfileId) {
       return res.status(400).json({ success: false, error: 'Trainer profile ID (staffProfileId) is required.' });
     }
-    if (!salaryPayer || (salaryPayer !== 'DIGITALGHURU' && salaryPayer !== 'FRANCHISE')) {
+    const resolvedPayer = salaryPayer || 'DIGITALGHURU';
+    if (resolvedPayer !== 'DIGITALGHURU' && resolvedPayer !== 'FRANCHISE') {
       return res.status(400).json({ success: false, error: 'Salary payer must be DIGITALGHURU or FRANCHISE.' });
     }
     if (basicSalary === undefined || basicSalary === null || isNaN(Number(basicSalary))) {
@@ -48,7 +49,7 @@ export async function createOrUpdateSalaryAssignmentHandler(req: AuthenticatedRe
 
     const assignment = await payrollService.createOrUpdateSalaryAssignment({
       staffProfileId,
-      salaryPayer,
+      salaryPayer: resolvedPayer,
       basicSalary,
       allowances,
       fixedDeductions,
@@ -520,3 +521,27 @@ export async function exportPayrollRegisterCsvHandler(req: AuthenticatedRequest,
     return res.status(status).json({ success: false, error: err.message || 'Failed to export CSV.' });
   }
 }
+
+export async function getFranchisePayrollStatusHandler(req: AuthenticatedRequest, res: Response) {
+  try {
+    const authUser = await resolveAuthUser(req);
+    const { salaryMonth, salaryYear, franchiseId, search } = req.query;
+
+    const data = await payrollService.getFranchisePayrollStatus({
+      salaryMonth: salaryMonth ? Number(salaryMonth) : undefined,
+      salaryYear: salaryYear ? Number(salaryYear) : undefined,
+      franchiseId: franchiseId as string,
+      search: search as string,
+      currentUser: authUser,
+    });
+
+    return res.status(200).json({
+      success: true,
+      data,
+    });
+  } catch (err: any) {
+    const status = err.message?.startsWith('Forbidden') ? 403 : 400;
+    return res.status(status).json({ success: false, error: err.message || 'Failed to fetch franchise payroll status.' });
+  }
+}
+

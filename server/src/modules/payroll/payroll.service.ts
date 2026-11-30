@@ -109,21 +109,13 @@ export class PayrollService {
 
     const trainerFranchiseId = staff.institute.franchiseId;
 
-    // 2. Multi-tenant Authorization Check
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Super Admin has master authority to set any payer and manage any franchise trainer
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      // Franchise owner can ONLY configure trainers in their franchise
-      if (!currentUser.franchiseId || currentUser.franchiseId !== trainerFranchiseId) {
-        throw new Error('Forbidden: You can only configure salaries for trainers in your assigned franchise.');
-      }
-      // Franchise owner CANNOT set salary payer to DIGITALGHURU
-      if (salaryPayer === 'DIGITALGHURU') {
-        throw new Error('Forbidden: Franchise owners cannot assign DIGITALGHURU as the salary payer.');
-      }
-    } else {
-      throw new Error('Forbidden: You do not have permission to configure trainer salaries.');
+    // 2. Multi-tenant Authorization Check: Super Admin only
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can configure trainer salaries.');
     }
+
+    // Business Model Correction: All new salary assignments are centrally funded by DIGITALGHURU
+    const effectiveSalaryPayer: SalaryPayer = 'DIGITALGHURU';
 
     const basicDecimal = this.toDecimal(basicSalary);
     const allowancesDecimal = this.toDecimal(allowances);
@@ -164,7 +156,7 @@ export class PayrollService {
           employeeCode: staff.employeeCode,
           franchiseId: trainerFranchiseId,
           instituteId: staff.instituteId,
-          salaryPayer,
+          salaryPayer: effectiveSalaryPayer,
           salaryType: 'MONTHLY',
           basicSalary: basicDecimal,
           allowances: allowancesDecimal,
@@ -228,16 +220,12 @@ export class PayrollService {
 
     if (currentUser.role === 'SUPER_ADMIN') {
       // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (staff.institute.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only view salary details for trainers in your assigned franchise.');
-      }
     } else if (currentUser.role === 'STAFF') {
       if (staff.userId !== currentUser.userId) {
         throw new Error('Forbidden: You can only view your own salary details.');
       }
     } else {
-      throw new Error('Forbidden: Insufficient privileges.');
+      throw new Error('Forbidden: Franchisees are not permitted to view trainer salary configurations.');
     }
 
     const assignments = await prisma.trainerSalaryAssignment.findMany({
@@ -279,12 +267,10 @@ export class PayrollService {
       if (franchiseId && franchiseId !== 'ALL') {
         where.franchiseId = franchiseId;
       }
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      where.franchiseId = currentUser.franchiseId;
     } else if (currentUser.role === 'STAFF') {
       where.userId = currentUser.userId;
     } else {
-      throw new Error('Forbidden: Insufficient privileges to view salary configurations.');
+      throw new Error('Forbidden: Franchisees are not permitted to view salary configurations.');
     }
 
     if (instituteId && instituteId !== 'ALL') {
@@ -350,22 +336,15 @@ export class PayrollService {
     let targetFranchiseId: string | undefined = undefined;
     let allowedSalaryPayer: SalaryPayer | undefined = undefined;
 
-    if (currentUser.role === 'SUPER_ADMIN') {
-      if (franchiseId && franchiseId !== 'ALL') {
-        targetFranchiseId = franchiseId;
-      }
-      if (salaryPayer && salaryPayer !== 'ALL') {
-        allowedSalaryPayer = salaryPayer;
-      }
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (!currentUser.franchiseId) {
-        throw new Error('Franchise context required.');
-      }
-      targetFranchiseId = currentUser.franchiseId;
-      // Franchise owner can ONLY process FRANCHISE payroll
-      allowedSalaryPayer = 'FRANCHISE';
-    } else {
-      throw new Error('Forbidden: Insufficient privileges to process payroll.');
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can generate monthly payroll.');
+    }
+
+    if (franchiseId && franchiseId !== 'ALL') {
+      targetFranchiseId = franchiseId;
+    }
+    if (salaryPayer && salaryPayer !== 'ALL') {
+      allowedSalaryPayer = salaryPayer;
     }
 
     // Date range for the salary month
@@ -567,12 +546,10 @@ export class PayrollService {
       if (franchiseId && franchiseId !== 'ALL') {
         where.franchiseId = franchiseId;
       }
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      where.franchiseId = currentUser.franchiseId;
     } else if (currentUser.role === 'STAFF') {
       where.userId = currentUser.userId;
     } else {
-      throw new Error('Forbidden: Insufficient privileges to view payroll records.');
+      throw new Error('Forbidden: Franchisees cannot access full payroll records. Please use /franchise-status.');
     }
 
     if (salaryMonth) where.salaryMonth = salaryMonth;
@@ -664,16 +641,12 @@ export class PayrollService {
     // Verify Authorization
     if (currentUser.role === 'SUPER_ADMIN') {
       // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only view payroll records for your own franchise.');
-      }
     } else if (currentUser.role === 'STAFF') {
       if (record.userId !== currentUser.userId) {
         throw new Error('Forbidden: You can only view your own payroll records.');
       }
     } else {
-      throw new Error('Forbidden: Insufficient privileges.');
+      throw new Error('Forbidden: Franchisees are not permitted to view detailed payroll records.');
     }
 
     // Fetch month attendance summary for reference
@@ -743,15 +716,9 @@ export class PayrollService {
       throw new Error(`Payroll record ${payrollRecordId} not found.`);
     }
 
-    // Role checks
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only adjust payroll in your franchise.');
-      }
-    } else {
-      throw new Error('Forbidden: Insufficient privileges to adjust payroll.');
+    // Role checks: Super Admin only
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can adjust payroll.');
     }
 
     if (record.status !== 'DRAFT') {
@@ -844,14 +811,8 @@ export class PayrollService {
 
     const record = adj.payrollRecord;
 
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden.');
-      }
-    } else {
-      throw new Error('Forbidden.');
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can delete payroll adjustments.');
     }
 
     if (record.status !== 'DRAFT') {
@@ -909,8 +870,8 @@ export class PayrollService {
       throw new Error(`Payroll can only be submitted for approval from DRAFT status (current: ${record.status}).`);
     }
 
-    if (currentUser.role === 'FRANCHISE_OWNER' && record.franchiseId !== currentUser.franchiseId) {
-      throw new Error('Forbidden.');
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can submit payroll for approval.');
     }
 
     return await prisma.payrollRecord.update({
@@ -938,18 +899,9 @@ export class PayrollService {
       throw new Error('Cannot approve a cancelled payroll record.');
     }
 
-    // Multi-tenant check
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Super admin can approve any payroll
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only approve payroll in your own franchise.');
-      }
-      if (record.salaryPayer !== 'FRANCHISE') {
-        throw new Error('Forbidden: Franchise owners can only approve FRANCHISE paid payroll.');
-      }
-    } else {
-      throw new Error('Forbidden: Insufficient privileges to approve payroll.');
+    // Multi-tenant check: Super Admin only
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can approve payroll.');
     }
 
     const updated = await prisma.payrollRecord.update({
@@ -993,14 +945,8 @@ export class PayrollService {
 
     if (!record) throw new Error('Payroll record not found.');
 
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only reject payroll in your own franchise.');
-      }
-    } else {
-      throw new Error('Forbidden: Insufficient privileges.');
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can reject payroll.');
     }
 
     if (record.status !== 'PENDING_APPROVAL') {
@@ -1048,14 +994,8 @@ export class PayrollService {
       return record;
     }
 
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden.');
-      }
-    } else {
-      throw new Error('Forbidden.');
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can cancel payroll.');
     }
 
     const updated = await prisma.payrollRecord.update({
@@ -1112,18 +1052,9 @@ export class PayrollService {
       throw new Error(`Payroll record ${payrollRecordId} not found.`);
     }
 
-    // Role checks
-    if (currentUser.role === 'SUPER_ADMIN') {
-      // Allowed
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      if (record.franchiseId !== currentUser.franchiseId) {
-        throw new Error('Forbidden: You can only record payments for your own franchise.');
-      }
-      if (record.salaryPayer !== 'FRANCHISE') {
-        throw new Error('Forbidden: Franchise owners can only record franchise salary payments.');
-      }
-    } else {
-      throw new Error('Forbidden: Insufficient privileges to record salary payments.');
+    // Role checks: Super Admin only
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can record salary payments.');
     }
 
     // Workflow validation: Must be APPROVED or PARTIALLY_PAID
@@ -1216,16 +1147,14 @@ export class PayrollService {
   }) {
     const { salaryMonth, salaryYear, franchiseId, instituteId, salaryPayer, currentUser } = params;
 
+    if (currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can view payroll financial summaries.');
+    }
+
     const where: Prisma.PayrollRecordWhereInput = {};
 
-    if (currentUser.role === 'SUPER_ADMIN') {
-      if (franchiseId && franchiseId !== 'ALL') {
-        where.franchiseId = franchiseId;
-      }
-    } else if (currentUser.role === 'FRANCHISE_OWNER') {
-      where.franchiseId = currentUser.franchiseId;
-    } else if (currentUser.role === 'STAFF') {
-      where.userId = currentUser.userId;
+    if (franchiseId && franchiseId !== 'ALL') {
+      where.franchiseId = franchiseId;
     }
 
     if (salaryMonth) where.salaryMonth = salaryMonth;
@@ -1358,6 +1287,10 @@ export class PayrollService {
     salaryPayer?: SalaryPayer;
     currentUser: AuthContextUser;
   }): Promise<string> {
+    if (params.currentUser.role !== 'SUPER_ADMIN') {
+      throw new Error('Forbidden: Only DigitalGhuru Super Admin can export payroll registers.');
+    }
+
     const records = await this.listPayrollRecords({
       ...params,
       page: 1,
@@ -1405,6 +1338,134 @@ export class PayrollService {
     ]);
 
     return [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+  }
+
+  /**
+   * 15. FRANCHISEE READ-ONLY TRAINER PAYROLL STATUS
+   * Provides operational status of trainers belonging to the franchise for a given month and year.
+   * Scoped strictly to the authenticated user's franchise.
+   * Strips all sensitive financial figures (basic, allowances, bonuses, deductions, net, UTR/references).
+   */
+  public async getFranchisePayrollStatus(params: {
+    salaryMonth?: number;
+    salaryYear?: number;
+    franchiseId?: string;
+    search?: string;
+    currentUser: AuthContextUser;
+  }) {
+    const { salaryMonth, salaryYear, franchiseId, search, currentUser } = params;
+
+    let targetFranchiseId: string | undefined;
+
+    if (currentUser.role === 'SUPER_ADMIN') {
+      if (franchiseId && franchiseId !== 'ALL') {
+        targetFranchiseId = franchiseId;
+      }
+    } else if (currentUser.role === 'FRANCHISE_OWNER' || currentUser.role === 'ACADEMIC_ADMIN') {
+      if (!currentUser.franchiseId) {
+        throw new Error('Forbidden: No franchise associated with your account.');
+      }
+      targetFranchiseId = currentUser.franchiseId;
+    } else {
+      throw new Error('Forbidden: Insufficient privileges.');
+    }
+
+    const now = new Date();
+    const targetMonth = salaryMonth || now.getMonth() + 1;
+    const targetYear = salaryYear || now.getFullYear();
+
+    // Find all trainers in campuses belonging to target franchise
+    const staffWhere: Prisma.StaffProfileWhereInput = {
+      user: { isActive: true },
+    };
+
+    if (targetFranchiseId) {
+      staffWhere.institute = { franchiseId: targetFranchiseId };
+    }
+
+    if (search && search.trim()) {
+      const q = search.trim();
+      staffWhere.OR = [
+        { employeeCode: { contains: q, mode: 'insensitive' } },
+        { user: { fullName: { contains: q, mode: 'insensitive' } } },
+      ];
+    }
+
+    const staffMembers = await prisma.staffProfile.findMany({
+      where: staffWhere,
+      include: {
+        user: { select: { id: true, fullName: true, email: true } },
+        institute: { select: { id: true, name: true, franchiseId: true } },
+      },
+      orderBy: { user: { fullName: 'asc' } },
+    });
+
+    // Find payroll records for these trainers for the target month and year
+    const recordWhere: Prisma.PayrollRecordWhereInput = {
+      salaryMonth: targetMonth,
+      salaryYear: targetYear,
+      staffProfileId: { in: staffMembers.map((s) => s.id) },
+    };
+
+    if (targetFranchiseId) {
+      recordWhere.franchiseId = targetFranchiseId;
+    }
+
+    const records = await prisma.payrollRecord.findMany({
+      where: recordWhere,
+      include: {
+        payments: {
+          orderBy: { paymentDate: 'desc' },
+          take: 1,
+          select: { paymentDate: true },
+        },
+      },
+    });
+
+    const recordMap = new Map<string, (typeof records)[0]>();
+    for (const r of records) {
+      recordMap.set(r.staffProfileId, r);
+    }
+
+    // Build read-only sanitized response with NO sensitive financial figures
+    return staffMembers.map((staff) => {
+      const record = recordMap.get(staff.id);
+      const isGenerated = !!record;
+      const payrollStatus = record ? record.status : 'NOT_GENERATED';
+
+      let approvalStatus = 'NOT_APPLICABLE';
+      if (record) {
+        if (record.status === 'APPROVED' || record.status === 'PAID' || record.status === 'PARTIALLY_PAID') {
+          approvalStatus = 'APPROVED';
+        } else if (record.status === 'PENDING_APPROVAL') {
+          approvalStatus = 'PENDING_APPROVAL';
+        } else if (record.status === 'CANCELLED') {
+          approvalStatus = 'CANCELLED';
+        } else {
+          approvalStatus = 'DRAFT';
+        }
+      }
+
+      const paymentStatus = record ? record.paymentStatus : 'UNPAID';
+      const lastPaymentDate = record?.payments?.[0]?.paymentDate
+        ? record.payments[0].paymentDate.toISOString().split('T')[0]
+        : null;
+
+      return {
+        trainerId: staff.id,
+        trainerName: staff.user.fullName,
+        employeeCode: staff.employeeCode || 'N/A',
+        campusBranch: staff.institute?.name || 'Main Campus',
+        franchiseId: staff.institute?.franchiseId || targetFranchiseId,
+        salaryMonth: targetMonth,
+        salaryYear: targetYear,
+        payrollGenerated: isGenerated,
+        payrollStatus,
+        approvalStatus,
+        paymentStatus,
+        lastPaymentDate,
+      };
+    });
   }
 }
 

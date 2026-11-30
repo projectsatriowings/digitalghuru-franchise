@@ -9,6 +9,7 @@ import { apiFetch } from '../../services/api';
 import { StaffMember, StaffQualification, StaffExperience, StaffDocument, Batch } from '../../types';
 import { ConfirmationModal } from '../ConfirmationModal';
 import { useToast } from '../../context/ToastContext';
+import { useAuth } from '../../context/AuthContext';
 import {
   ArrowLeft,
   User,
@@ -77,6 +78,8 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
   batches,
   onOpenBatchAssignments,
 }) => {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const toast = useToast();
   const [staff, setStaff] = useState<StaffMember | null>(initialStaff || null);
   const [loading, setLoading] = useState(!initialStaff);
@@ -107,7 +110,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
   const [showPayslipModal, setShowPayslipModal] = useState(false);
 
   const fetchSalaryDetails = async () => {
-    if (!staffId) return;
+    if (!staffId || !isSuperAdmin) return;
     try {
       setLoadingSalary(true);
       const [assignRes, payRes] = await Promise.all([
@@ -137,18 +140,20 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
         setSelectedPayslipData(json.data);
         setShowPayslipModal(true);
       } else {
-        toast.show('Could not load payslip details', 'error');
+        toast.error('Could not load payslip details');
       }
     } catch (err: any) {
-      toast.show(err.message || 'Failed to fetch payslip', 'error');
+      toast.error(err.message || 'Failed to fetch payslip');
     }
   };
 
   useEffect(() => {
-    if (activeTab === 'salary') {
+    if (activeTab === 'salary' && isSuperAdmin) {
       fetchSalaryDetails();
+    } else if (activeTab === 'salary' && !isSuperAdmin) {
+      setActiveTab('overview');
     }
-  }, [activeTab, staffId]);
+  }, [activeTab, staffId, isSuperAdmin]);
 
   // Edit personal details mode
   const [editingPersonal, setEditingPersonal] = useState(false);
@@ -1052,7 +1057,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
             icon: BookOpen,
           },
           { id: 'documents', label: `Documents (${staff.documents?.length || 0})`, icon: FileText },
-          { id: 'salary', label: 'Salary & Compensation', icon: DollarSign },
+          ...(isSuperAdmin ? [{ id: 'salary', label: 'Salary & Compensation', icon: DollarSign }] : []),
           { id: 'account', label: 'Account & Access', icon: Key },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -2804,7 +2809,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
       )}
 
       {/* Salary & Compensation Tab */}
-      {activeTab === 'salary' && (
+      {activeTab === 'salary' && isSuperAdmin && (
         <div className="space-y-6">
           {/* Active Structure Card */}
           <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
@@ -3445,14 +3450,14 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
         </div>
       )}
 
-      {showSalaryModal && staff && (
+      {showSalaryModal && isSuperAdmin && staff && (
         <SalaryConfigModal
           isOpen={showSalaryModal}
           onClose={() => setShowSalaryModal(false)}
           onSuccess={() => {
             setShowSalaryModal(false);
             fetchSalaryDetails();
-            toast.show('Salary configuration saved successfully', 'success');
+            toast.success('Salary configuration saved successfully');
           }}
           staffList={[
             {
@@ -3463,7 +3468,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
                 fullName: staff.user?.fullName || 'Trainer',
                 email: staff.user?.email,
               },
-              institute: staff.institute,
+              institute: staff.institute || undefined,
             },
           ]}
           preSelectedStaffId={staff.id}

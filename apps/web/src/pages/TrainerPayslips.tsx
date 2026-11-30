@@ -56,6 +56,7 @@ export const TrainerPayslips: React.FC = () => {
       setTrainerData(json.data);
     } catch (err: any) {
       toast.show(err.message || 'Error fetching payslips', 'error');
+      toast.error(err.message || 'Error fetching payslips');
     } finally {
       setLoading(false);
     }
@@ -74,6 +75,7 @@ export const TrainerPayslips: React.FC = () => {
       setShowPayslipModal(true);
     } catch (err: any) {
       toast.show(err.message, 'error');
+      toast.error(err.message);
     }
   };
 
@@ -117,8 +119,8 @@ export const TrainerPayslips: React.FC = () => {
                     <span className="text-2xl sm:text-3xl font-black font-display text-[#FEDC32]">
                       {formatCurrency(
                         Number(activeAssignment.basicSalary) +
-                          Number(activeAssignment.allowances) -
-                          Number(activeAssignment.fixedDeductions)
+                        Number(activeAssignment.allowances) -
+                        Number(activeAssignment.fixedDeductions)
                       )}
                     </span>
                     <span className="text-xs text-slate-400 font-medium">/ month (Net Regular Pay)</span>
@@ -248,21 +250,19 @@ export const TrainerPayslips: React.FC = () => {
                             {formatCurrency(paid)}
                           </td>
                           <td
-                            className={`px-4 py-3.5 text-right font-mono font-bold ${
-                              bal > 0 ? 'text-amber-600' : 'text-slate-400'
-                            }`}
+                            className={`px-4 py-3.5 text-right font-mono font-bold ${bal > 0 ? 'text-amber-600' : 'text-slate-400'
+                              }`}
                           >
                             {formatCurrency(bal)}
                           </td>
                           <td className="px-4 py-3.5 text-center">
                             <span
-                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                                r.paymentStatus === 'PAID'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : r.paymentStatus === 'PARTIALLY_PAID'
+                              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${r.paymentStatus === 'PAID'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : r.paymentStatus === 'PARTIALLY_PAID'
                                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                   : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              }`}
+                                }`}
                             >
                               {r.paymentStatus}
                             </span>

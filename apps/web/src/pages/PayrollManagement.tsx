@@ -102,7 +102,7 @@ export const PayrollManagement: React.FC = () => {
             setFranchises(res.data.map((f: any) => ({ id: f.id, name: f.name, code: f.code })));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isSuperAdmin]);
 
@@ -167,7 +167,7 @@ export const PayrollManagement: React.FC = () => {
         setTotalCount(json.total || 0);
       }
     } catch (err: any) {
-      toast.show('Failed to load payroll records', 'error');
+      toast.error('Failed to load payroll records');
     } finally {
       setLoading(false);
     }
@@ -188,7 +188,7 @@ export const PayrollManagement: React.FC = () => {
         setSalaryAssignments(json.data || []);
       }
     } catch (err: any) {
-      toast.show('Failed to load salary configurations', 'error');
+      toast.error('Failed to load salary configurations');
     } finally {
       setLoading(false);
     }
@@ -233,7 +233,7 @@ export const PayrollManagement: React.FC = () => {
       setPayslipData(json.data);
       setShowPayslipModal(true);
     } catch (err: any) {
-      toast.show(err.message, 'error');
+      toast.error(err.message);
     }
   };
 
@@ -258,9 +258,9 @@ export const PayrollManagement: React.FC = () => {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast.show('Payroll Register CSV exported.', 'success');
+      toast.success('Payroll Register CSV exported.');
     } catch (err: any) {
-      toast.show(err.message || 'Export error', 'error');
+      toast.error(err.message || 'Export error');
     }
   };
 
@@ -272,11 +272,11 @@ export const PayrollManagement: React.FC = () => {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Approval failed');
       }
-      toast.show('Payroll record approved and calculations locked.', 'success');
+      toast.success('Payroll record approved and calculations locked.');
       fetchPayrollRecords();
       fetchSummary();
     } catch (err: any) {
-      toast.show(err.message, 'error');
+      toast.error(err.message);
     }
   };
 
@@ -534,11 +534,10 @@ export const PayrollManagement: React.FC = () => {
             setActiveTab('register');
             setCurrentPage(1);
           }}
-          className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center gap-2 ${
-            activeTab === 'register'
-              ? 'bg-[#006FFF] text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+          className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center gap-2 ${activeTab === 'register'
+            ? 'bg-[#006FFF] text-white shadow-xs'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
         >
           <FileText className="w-4 h-4" />
           Monthly Payroll Register ({monthNames[selectedMonth - 1]} {selectedYear})
@@ -549,11 +548,10 @@ export const PayrollManagement: React.FC = () => {
             setActiveTab('assignments');
             setCurrentPage(1);
           }}
-          className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center gap-2 ${
-            activeTab === 'assignments'
-              ? 'bg-[#006FFF] text-white shadow-xs'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-          }`}
+          className={`px-4 py-2.5 text-xs font-bold rounded-xl transition-all flex items-center gap-2 ${activeTab === 'assignments'
+            ? 'bg-[#006FFF] text-white shadow-xs'
+            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
         >
           <ShieldCheck className="w-4 h-4" />
           Trainer Salary Configurations & History
@@ -636,11 +634,10 @@ export const PayrollManagement: React.FC = () => {
                         {/* Salary Payer */}
                         <td className="px-4 py-3">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              r.salaryPayer === 'DIGITALGHURU'
-                                ? 'bg-[#006FFF]/10 text-[#006FFF]'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.salaryPayer === 'DIGITALGHURU'
+                              ? 'bg-[#006FFF]/10 text-[#006FFF]'
+                              : 'bg-slate-200 text-slate-700'
+                              }`}
                           >
                             {r.salaryPayer === 'DIGITALGHURU' ? 'Central' : 'Franchise'}
                           </span>
@@ -673,9 +670,8 @@ export const PayrollManagement: React.FC = () => {
 
                         {/* Remaining Balance */}
                         <td
-                          className={`px-4 py-3 text-right font-mono font-bold ${
-                            bal > 0 ? 'text-amber-600' : 'text-slate-400'
-                          }`}
+                          className={`px-4 py-3 text-right font-mono font-bold ${bal > 0 ? 'text-amber-600' : 'text-slate-400'
+                            }`}
                         >
                           {formatCurrency(bal)}
                         </td>
@@ -683,15 +679,14 @@ export const PayrollManagement: React.FC = () => {
                         {/* Workflow Status */}
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              r.status === 'APPROVED' || r.status === 'PAID'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : r.status === 'PENDING_APPROVAL'
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${r.status === 'APPROVED' || r.status === 'PAID'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : r.status === 'PENDING_APPROVAL'
                                 ? 'bg-amber-100 text-amber-800'
                                 : r.status === 'CANCELLED'
-                                ? 'bg-slate-200 text-slate-600'
-                                : 'bg-blue-100 text-blue-800'
-                            }`}
+                                  ? 'bg-slate-200 text-slate-600'
+                                  : 'bg-blue-100 text-blue-800'
+                              }`}
                           >
                             {r.status}
                           </span>
@@ -700,13 +695,12 @@ export const PayrollManagement: React.FC = () => {
                         {/* Payment Status */}
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              r.paymentStatus === 'PAID'
-                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                : r.paymentStatus === 'PARTIALLY_PAID'
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${r.paymentStatus === 'PAID'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : r.paymentStatus === 'PARTIALLY_PAID'
                                 ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                 : 'bg-rose-50 text-rose-700 border border-rose-200'
-                            }`}
+                              }`}
                           >
                             {r.paymentStatus}
                           </span>
@@ -871,11 +865,10 @@ export const PayrollManagement: React.FC = () => {
 
                         <td className="px-4 py-3">
                           <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              a.salaryPayer === 'DIGITALGHURU'
-                                ? 'bg-[#006FFF]/10 text-[#006FFF]'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${a.salaryPayer === 'DIGITALGHURU'
+                              ? 'bg-[#006FFF]/10 text-[#006FFF]'
+                              : 'bg-slate-200 text-slate-700'
+                              }`}
                           >
                             {a.salaryPayer === 'DIGITALGHURU' ? 'Central HQ' : 'Franchise Partner'}
                           </span>
@@ -908,11 +901,10 @@ export const PayrollManagement: React.FC = () => {
 
                         <td className="px-4 py-3 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                              a.isActive
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-200 text-slate-600'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${a.isActive
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-600'
+                              }`}
                           >
                             {a.isActive ? 'Active' : 'Archived'}
                           </span>

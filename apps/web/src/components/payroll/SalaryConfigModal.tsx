@@ -50,9 +50,7 @@ export const SalaryConfigModal: React.FC<SalaryConfigModalProps> = ({
   const toast = useToast();
 
   const [staffProfileId, setStaffProfileId] = useState(preSelectedStaffId || '');
-  const [salaryPayer, setSalaryPayer] = useState<'DIGITALGHURU' | 'FRANCHISE'>(
-    initialData?.salaryPayer || (isSuperAdmin ? 'DIGITALGHURU' : 'FRANCHISE')
-  );
+  const salaryPayer = 'DIGITALGHURU';
   const [basicSalary, setBasicSalary] = useState(
     initialData?.basicSalary ? String(initialData.basicSalary) : ''
   );
@@ -83,7 +81,6 @@ export const SalaryConfigModal: React.FC<SalaryConfigModalProps> = ({
 
   useEffect(() => {
     if (initialData) {
-      if (initialData.salaryPayer) setSalaryPayer(initialData.salaryPayer);
       if (initialData.basicSalary !== undefined) setBasicSalary(String(initialData.basicSalary));
       if (initialData.allowances !== undefined) setAllowances(String(initialData.allowances));
       if (initialData.fixedDeductions !== undefined) setFixedDeductions(String(initialData.fixedDeductions));
@@ -220,27 +217,14 @@ export const SalaryConfigModal: React.FC<SalaryConfigModalProps> = ({
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                 Salary Payer <span className="text-rose-500">*</span>
               </label>
-              {isSuperAdmin ? (
-                <select
-                  value={salaryPayer}
-                  onChange={(e) => setSalaryPayer(e.target.value as 'DIGITALGHURU' | 'FRANCHISE')}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#006FFF] bg-white font-medium"
-                >
-                  <option value="DIGITALGHURU">DigitalGhuru Central</option>
-                  <option value="FRANCHISE">Franchise Partner</option>
-                </select>
-              ) : (
-                <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 font-semibold flex items-center justify-between">
-                  <span>Franchise Partner</span>
-                  <span className="text-[10px] uppercase font-bold text-slate-400 bg-slate-200 px-1.5 py-0.5 rounded">
-                    Assigned
-                  </span>
-                </div>
-              )}
+              <div className="px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sm text-sky-900 font-semibold flex items-center justify-between">
+                <span>DigitalGhuru Central HQ</span>
+                <span className="text-[10px] uppercase font-bold text-[#006FFF] bg-sky-100 px-2 py-0.5 rounded-full border border-sky-200">
+                  Central Payer
+                </span>
+              </div>
               <span className="text-[11px] text-slate-600 block mt-1">
-                {salaryPayer === 'DIGITALGHURU'
-                  ? 'Centrally funded by DigitalGhuru HQ.'
-                  : 'Funded locally by Franchise partner.'}
+                Centrally funded operating expense by DigitalGhuru HQ.
               </span>
             </div>
 

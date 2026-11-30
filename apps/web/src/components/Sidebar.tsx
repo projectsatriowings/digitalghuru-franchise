@@ -161,10 +161,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Calendar className="w-5 h-5 shrink-0" /> Trainer Attendance
             </button>
             <button
-              onClick={() => handleSelect('payroll')}
-              className={navItemClass('payroll')}
+              onClick={() => handleSelect('franchise_payroll_status')}
+              className={navItemClass('franchise_payroll_status')}
             >
-              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll
+              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll Status
             </button>
             <button
               onClick={() => handleSelect('students')}
@@ -244,10 +244,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <Calendar className="w-5 h-5 shrink-0" /> Trainer Attendance
             </button>
             <button
-              onClick={() => handleSelect('payroll')}
-              className={navItemClass('payroll')}
+              onClick={() => handleSelect('franchise_payroll_status')}
+              className={navItemClass('franchise_payroll_status')}
             >
-              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll
+              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll Status
             </button>
 
             <button
@@ -322,14 +322,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => handleSelect('my_payslips')}
               className={navItemClass('my_payslips')}
             >
-              <Wallet className="w-4 h-4 text-emerald-400" /> My Payslips & Salary
-            </button>
-
-            <button
-              onClick={() => onSelectTab('my_payslips')}
-              className={navItemClass('my_payslips')}
-            >
-              <Wallet className="w-4 h-4 text-emerald-400" /> My Salary & Payslips
+              <Wallet className="w-4 h-4 text-emerald-400" /> My Payslips
             </button>
 
             <button
