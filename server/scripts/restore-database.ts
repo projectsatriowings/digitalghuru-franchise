@@ -16,14 +16,28 @@ const prisma = new PrismaClient({
   log: ['error'],
 });
 
-function escapeSqlValue(val: any): string {
+function escapeSqlValue(val: any, colName?: string): string {
   if (val === null || val === undefined) return 'NULL';
   if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
   if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL';
   if (val instanceof Date) return `'${val.toISOString()}'`;
-  if (typeof val === 'object') {
-    return `'${JSON.stringify(val).replace(/'/g, "''")}'`;
+
+  // Native PostgreSQL String[] columns in GlobalCourse
+  const isPostgresNativeArray =
+    Array.isArray(val) &&
+    colName &&
+    ['learningOutcomes', 'skillsCovered', 'targetAudience', 'toolsCovered'].includes(colName);
+
+  if (isPostgresNativeArray) {
+    if (val.length === 0) return `ARRAY[]::text[]`;
+    const elements = val.map((x: any) => `'${String(x).replace(/'/g, "''")}'`);
+    return `ARRAY[${elements.join(', ')}]::text[]`;
   }
+
+  if (typeof val === 'object') {
+    return `'${JSON.stringify(val).replace(/'/g, "''")}'::jsonb`;
+  }
+
   return `'${String(val).replace(/'/g, "''")}'`;
 }
 
@@ -194,7 +208,7 @@ async function restoreDatabase() {
         for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
           const chunk = rows.slice(i, i + CHUNK_SIZE);
           const valuesList = chunk
-            .map((r) => `(${columns.map((c) => escapeSqlValue(r[c])).join(', ')})`)
+            .map((r) => `(${columns.map((c) => escapeSqlValue(r[c], c)).join(', ')})`)
             .join(',\n');
 
           // Use ON CONFLICT DO NOTHING to prevent duplicate errors safely
