@@ -22,6 +22,7 @@ import {
   Laptop,
   Video,
   Wallet,
+  Receipt,
   X,
 } from 'lucide-react';
 
@@ -100,10 +101,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <BookOpen className="w-5 h-5 shrink-0 text-emerald-400" /> Course Management
             </button>
             <button
+              onClick={() => handleSelect('fees')}
+              className={navItemClass('fees')}
+            >
+              <Receipt className="w-5 h-5 shrink-0 text-emerald-400" /> Student Fee Collections
+            </button>
+            <button
               onClick={() => handleSelect('monthly_settlements')}
               className={navItemClass('monthly_settlements')}
             >
-              <CreditCard className="w-5 h-5 shrink-0 text-[#FEDC32]" /> Monthly Settlements
+              <TrendingUp className="w-5 h-5 shrink-0 text-[#FEDC32]" /> Monthly Settlements
             </button>
             <button
               onClick={() => handleSelect('payroll')}
