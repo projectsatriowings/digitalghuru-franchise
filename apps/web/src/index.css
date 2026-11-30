@@ -386,4 +386,18 @@
     break-inside: auto;
     margin-bottom: 14pt;
   }
+
+  /* Dedicated Print-Friendly Layout for Official Fee Receipts */
+  #tuition-receipt {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 }
