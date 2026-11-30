@@ -410,10 +410,21 @@ export async function streamNotifications(req: AuthenticatedRequest, res: Respon
     }
   }, 25000);
 
-  req.on('close', () => {
+  const cleanup = () => {
     clearInterval(heartbeatTimer);
     InAppNotificationService.removeSseClient(userId, res);
-  });
+    try {
+      if (!res.writableEnded) {
+        res.end();
+      }
+    } catch {
+      // socket already closed
+    }
+  };
+
+  req.on('close', cleanup);
+  res.on('close', cleanup);
+  res.on('error', cleanup);
 }
 
 /**

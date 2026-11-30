@@ -19,6 +19,7 @@ import {
   getPayslipDataHandler,
   getMySalaryAndPayslipsHandler,
   exportPayrollRegisterCsvHandler,
+  exportPayrollRegisterExcelHandler,
   getFranchisePayrollStatusHandler,
 } from './payroll.controller.js';
 
@@ -46,6 +47,7 @@ router.get('/dashboard-summary', requireRole('SUPER_ADMIN'), getPayrollDashboard
 // SUPER ADMIN REPORTS & EXPORT
 // -------------------------------------------------------------
 router.get('/export/csv', requireRole('SUPER_ADMIN'), exportPayrollRegisterCsvHandler);
+router.get('/export/excel', requireRole('SUPER_ADMIN'), exportPayrollRegisterExcelHandler);
 
 // -------------------------------------------------------------
 // SALARY CONFIGURATION (SUPER ADMIN ONLY)

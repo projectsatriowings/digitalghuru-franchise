@@ -1,9 +1,25 @@
-import { defineConfig } from 'vite';
+import { createLogger, defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+// Filter out benign proxy errors caused by browser SSE stream aborts on page reload/HMR
+const customLogger = createLogger();
+const originalLoggerError = customLogger.error;
+customLogger.error = (msg, options) => {
+  if (
+    msg.includes('ECONNRESET') ||
+    msg.includes('/notifications/stream') ||
+    msg.includes('EPIPE') ||
+    msg.includes('ECONNABORTED')
+  ) {
+    return;
+  }
+  originalLoggerError(msg, options);
+};
+
 // https://vitejs.dev/config/
 export default defineConfig({
+  customLogger,
   plugins: [react()],
   resolve: {
     alias: {

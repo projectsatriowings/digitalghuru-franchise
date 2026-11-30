@@ -5,16 +5,16 @@ import fs from 'fs';
 
 // Look for .env in current working dir, server dir, or root
 const envPaths = [
-  path.resolve(process.cwd(), '.env'),
-  path.resolve(process.cwd(), 'server/.env'),
   path.resolve(__dirname, '../../.env'),
   path.resolve(__dirname, '../.env'),
+  path.resolve(process.cwd(), '../.env'),
+  path.resolve(process.cwd(), '.env'),
+  path.resolve(process.cwd(), 'server/.env'),
 ];
 
 for (const envPath of envPaths) {
   if (fs.existsSync(envPath)) {
-    dotenv.config({ path: envPath });
-    break;
+    dotenv.config({ path: envPath, override: true });
   }
 }
 

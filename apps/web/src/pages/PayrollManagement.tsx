@@ -30,6 +30,7 @@ import {
   Plus,
   Play,
   Download,
+  FileSpreadsheet,
   Printer,
   Eye,
   CheckCircle2,
@@ -228,8 +229,8 @@ export const PayrollManagement: React.FC = () => {
     }
   };
 
-  // Export CSV Handler
-  const handleExportCsv = async () => {
+  // Export Excel Handler
+  const handleExportExcel = async () => {
     try {
       const params = new URLSearchParams();
       if (selectedMonth) params.append('salaryMonth', String(selectedMonth));
@@ -237,21 +238,21 @@ export const PayrollManagement: React.FC = () => {
       if (isSuperAdmin && selectedFranchiseId !== 'ALL') params.append('franchiseId', selectedFranchiseId);
 
       const token = getAuthToken();
-      const res = await fetch(`/api/payroll/export/csv?${params.toString()}`, {
+      const res = await fetch(`/api/payroll/export/excel?${params.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error('CSV Export failed');
+      if (!res.ok) throw new Error('Excel Export failed');
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Payroll_Register_${selectedYear}_${String(selectedMonth).padStart(2, '0')}.csv`;
+      a.download = `Payroll_Register_${selectedYear}_${String(selectedMonth).padStart(2, '0')}.xlsx`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
-      toast.success('Payroll Register CSV exported.');
+      toast.success('Payroll Register Excel spreadsheet exported successfully.');
     } catch (err: any) {
       toast.error(err.message || 'Export error');
     }
@@ -308,11 +309,11 @@ export const PayrollManagement: React.FC = () => {
           </button>
 
           <button
-            onClick={handleExportCsv}
+            onClick={handleExportExcel}
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 shadow-xs transition-colors"
-            title="Export Monthly Register to CSV"
+            title="Export Monthly Register to Excel (.xlsx)"
           >
-            <Download className="w-4 h-4 text-slate-600" /> Export CSV
+            <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export Excel
           </button>
         </div>
       </div>
