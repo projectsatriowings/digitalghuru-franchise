@@ -102,7 +102,16 @@ export async function authenticateToken(req: AuthenticatedRequest, res: Response
   req.user = payload;
   const headerInst = req.headers['x-institute-id'] as string;
   const queryInst = (req.query.instituteId || req.query.inst) as string;
-  req.instituteId = payload.instituteId || headerInst || queryInst || undefined;
+  const rawInst = payload.instituteId || headerInst || queryInst || undefined;
+  req.instituteId = rawInst;
+  if (payload.role === 'SUPER_ADMIN' && (rawInst === 'ALL' || rawInst === 'all')) {
+    req.instituteId = undefined;
+    (req as any).isConsolidatedBranchView = true;
+  }
+  const headerFranchise = (req.headers['x-franchise-id'] as string) || (req.query.franchiseId as string);
+  if (headerFranchise) {
+    req.franchiseId = headerFranchise;
+  }
   next();
 }
 
@@ -145,11 +154,18 @@ export async function requireInstituteContext(req: AuthenticatedRequest, res: Re
     return res.status(401).json({ success: false, error: 'Unauthorized' });
   }
 
-  // Super Admins have platform-level access
+  // Super Admins have platform-level access across all franchise branches
   if (req.user.role === 'SUPER_ADMIN') {
-    const requestedInstituteId = req.headers['x-institute-id'] as string || req.query.instituteId as string;
-    if (requestedInstituteId) {
+    const requestedInstituteId = (req.headers['x-institute-id'] as string) || (req.query.instituteId as string);
+    if (requestedInstituteId && requestedInstituteId !== 'ALL' && requestedInstituteId !== 'all') {
       req.instituteId = requestedInstituteId;
+    } else {
+      req.instituteId = undefined;
+      (req as any).isConsolidatedBranchView = true;
+    }
+    const requestedFranchise = (req.headers['x-franchise-id'] as string) || (req.query.franchiseId as string) || (req.body?.franchiseId as string);
+    if (requestedFranchise) {
+      req.franchiseId = requestedFranchise;
     }
     return next();
   }

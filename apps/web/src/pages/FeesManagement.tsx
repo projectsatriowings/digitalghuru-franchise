@@ -33,10 +33,25 @@ import {
 export const FeesManagement: React.FC = () => {
   const { user, activeInstitute } = useAuth();
   const { showToast } = useToast();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const isAdmin =
     user?.role === 'ACADEMIC_ADMIN' ||
     user?.role === 'FRANCHISE_OWNER' ||
     user?.role === 'SUPER_ADMIN';
+
+  const [franchises, setFranchises] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      apiFetch<any>('/franchises')
+        .then((res) => {
+          const list = res?.data?.franchises || res?.franchises || (Array.isArray(res?.data) ? res.data : []);
+          setFranchises(list);
+        })
+        .catch(() => {});
+    }
+  }, [isSuperAdmin]);
 
   const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments' | 'structures' | 'payments' | 'adjustments'>('dashboard');
 
@@ -156,7 +171,7 @@ export const FeesManagement: React.FC = () => {
     loadBatches();
     loadStudents();
     loadFeeStructures();
-  }, [isAdmin, activeInstitute?.id]);
+  }, [isAdmin, activeInstitute?.id, selectedFranchiseId]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -164,7 +179,7 @@ export const FeesManagement: React.FC = () => {
     if (activeTab === 'assignments') loadAssignments();
     if (activeTab === 'payments') loadPayments();
     if (activeTab === 'adjustments') loadAdjustments();
-  }, [activeTab, isAdmin, activeInstitute?.id]);
+  }, [activeTab, isAdmin, activeInstitute?.id, selectedFranchiseId]);
 
   // Global Escape key handler to close active fee modals
   useEffect(() => {
@@ -193,10 +208,11 @@ export const FeesManagement: React.FC = () => {
   const loadDashboardData = async () => {
     try {
       setLoadingDashboard(true);
+      const fQuery = isSuperAdmin && selectedFranchiseId !== 'ALL' ? `?franchiseId=${selectedFranchiseId}` : '';
       const [sumRes, colRes, outRes] = await Promise.all([
-        apiFetch('/fees/reports/summary'),
-        apiFetch('/fees/reports/collections'),
-        apiFetch('/fees/reports/outstanding'),
+        apiFetch(`/fees/reports/summary${fQuery}`),
+        apiFetch(`/fees/reports/collections${fQuery}`),
+        apiFetch(`/fees/reports/outstanding${fQuery}`),
       ]);
       if (sumRes.success) setSummary(sumRes.data);
       if (colRes.success) setCollectionsReport(colRes.data);
@@ -210,7 +226,8 @@ export const FeesManagement: React.FC = () => {
 
   const loadBatches = async () => {
     try {
-      const res = await apiFetch('/academics/batches');
+      const fQuery = isSuperAdmin && selectedFranchiseId !== 'ALL' ? `?franchiseId=${selectedFranchiseId}` : '';
+      const res = await apiFetch(`/academics/batches${fQuery}`);
       if (res.success && res.data?.batches) setBatches(res.data.batches);
     } catch (e) {
       console.error(e);
@@ -219,7 +236,8 @@ export const FeesManagement: React.FC = () => {
 
   const loadStudents = async () => {
     try {
-      const res = await apiFetch('/students');
+      const fQuery = isSuperAdmin && selectedFranchiseId !== 'ALL' ? `?franchiseId=${selectedFranchiseId}` : '';
+      const res = await apiFetch(`/students${fQuery}`);
       if (res.success && res.data?.students) setStudents(res.data.students);
     } catch (e) {
       console.error(e);
@@ -229,7 +247,8 @@ export const FeesManagement: React.FC = () => {
   const loadFeeStructures = async () => {
     try {
       setLoadingStructures(true);
-      const res = await apiFetch('/fees/structures');
+      const fQuery = isSuperAdmin && selectedFranchiseId !== 'ALL' ? `?franchiseId=${selectedFranchiseId}` : '';
+      const res = await apiFetch(`/fees/structures${fQuery}`);
       if (res.success && res.data?.feeStructures) setFeeStructures(res.data.feeStructures);
     } catch (e) {
       console.error(e);
@@ -243,6 +262,7 @@ export const FeesManagement: React.FC = () => {
       setLoadingAssignments(true);
       let query = '/fees/assignments?limit=100';
       if (assignmentStatusFilter) query += `&status=${assignmentStatusFilter}`;
+      if (isSuperAdmin && selectedFranchiseId !== 'ALL') query += `&franchiseId=${selectedFranchiseId}`;
       const res = await apiFetch(query);
       if (res.success && res.data?.assignments) setAssignments(res.data.assignments);
     } catch (e) {
@@ -255,7 +275,9 @@ export const FeesManagement: React.FC = () => {
   const loadPayments = async () => {
     try {
       setLoadingPayments(true);
-      const res = await apiFetch('/fees/payments?limit=100');
+      let query = '/fees/payments?limit=100';
+      if (isSuperAdmin && selectedFranchiseId !== 'ALL') query += `&franchiseId=${selectedFranchiseId}`;
+      const res = await apiFetch(query);
       if (res.success && res.data?.payments) setPayments(res.data.payments);
     } catch (e) {
       console.error(e);
@@ -267,7 +289,9 @@ export const FeesManagement: React.FC = () => {
   const loadAdjustments = async () => {
     try {
       setLoadingAdjustments(true);
-      const res = await apiFetch('/fees/adjustments?limit=100');
+      let query = '/fees/adjustments?limit=100';
+      if (isSuperAdmin && selectedFranchiseId !== 'ALL') query += `&franchiseId=${selectedFranchiseId}`;
+      const res = await apiFetch(query);
       if (res.success && res.data?.adjustments) setAdjustments(res.data.adjustments);
     } catch (e) {
       console.error(e);
@@ -563,66 +587,96 @@ export const FeesManagement: React.FC = () => {
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-[#0F172A] tracking-tight flex items-center gap-2">
-            <CreditCard className="w-6 h-6 text-[#64748B]" /> Fees, Payments & Financial Operations
-          </h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-2xl font-black text-[#0F172A] tracking-tight flex items-center gap-2">
+              <CreditCard className="w-6 h-6 text-[#006FFF]" /> Student Fee Collections & Payments
+            </h1>
+            {isSuperAdmin && (
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#006FFF]/10 text-[#006FFF] border border-[#006FFF]/20">
+                HQ Platform View
+              </span>
+            )}
+          </div>
           <p className="text-sm text-[#64748B] mt-1">
-            Exact-decimal financial tracking, safe receipt generation, refunds, and collections
+            {isSuperAdmin
+              ? 'Centralized oversight of all student course fee payments, online Razorpay settlements, and receipts across franchise centers'
+              : 'Exact-decimal financial tracking, safe receipt generation, refunds, and collections'}
           </p>
         </div>
 
-        {isAdmin && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => {
-                setActionError(null);
-                loadFeeStructures();
-                const defaultBatch = batches[0];
-                const fs = defaultBatch
-                  ? feeStructures.find((f) => f.batchId === defaultBatch.id && f.frequency === selectedStudentPlanType) ||
-                    feeStructures.find((f) => f.batchId === defaultBatch.id)
-                  : undefined;
-                if (defaultBatch) {
-                  setSelectedStudentBatchId(defaultBatch.id);
-                }
-                const { preCourseDate, midCourseDate } = getBatchMilestoneDates(defaultBatch?.id || '', fs?.midCourseDueDays);
-                setNewAssignment((prev) => ({
-                  ...prev,
-                  feeStructureId: fs?.id || '',
-                  dueDate: preCourseDate,
-                  midCourseDueDate: midCourseDate,
-                }));
-                setShowAssignModal(true);
-              }}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#006FFF] hover:bg-[#0058D4] text-white shadow-sm flex items-center gap-1.5 transition-all"
-            >
-              <Plus className="w-4 h-4" /> Assign Fee to Student
-            </button>
-            <button
-              onClick={() => {
-                setActionError(null);
-                loadFeeStructures();
-                const defaultBatch = batches[0];
-                const fs = defaultBatch
-                  ? feeStructures.find((f) => f.batchId === defaultBatch.id && f.frequency === selectedBatchPlanType) ||
-                    feeStructures.find((f) => f.batchId === defaultBatch.id)
-                  : undefined;
-                const { preCourseDate, midCourseDate } = getBatchMilestoneDates(defaultBatch?.id || '', fs?.midCourseDueDays);
-                setNewBatchAssignment((prev) => ({
-                  ...prev,
-                  batchId: defaultBatch?.id || '',
-                  feeStructureId: fs?.id || '',
-                  dueDate: preCourseDate,
-                  midCourseDueDate: midCourseDate,
-                }));
-                setShowBatchAssignModal(true);
-              }}
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm flex items-center gap-1.5 transition-all"
-            >
-              <Layers className="w-4 h-4" /> Assign to Batch
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-3 flex-wrap">
+          {isSuperAdmin && (
+            <div className="flex items-center gap-2 bg-white px-3.5 py-2 rounded-2xl border border-slate-200 shadow-sm">
+              <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
+              <span className="text-xs font-bold text-slate-600 shrink-0">Franchise:</span>
+              <select
+                value={selectedFranchiseId}
+                onChange={(e) => setSelectedFranchiseId(e.target.value)}
+                className="text-xs font-semibold bg-transparent text-slate-800 outline-none cursor-pointer pr-2 max-w-[220px] truncate"
+              >
+                <option value="ALL">All Franchise Centers</option>
+                {franchises.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name} ({f.code})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {isAdmin && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => {
+                  setActionError(null);
+                  loadFeeStructures();
+                  const defaultBatch = batches[0];
+                  const fs = defaultBatch
+                    ? feeStructures.find((f) => f.batchId === defaultBatch.id && f.frequency === selectedStudentPlanType) ||
+                      feeStructures.find((f) => f.batchId === defaultBatch.id)
+                    : undefined;
+                  if (defaultBatch) {
+                    setSelectedStudentBatchId(defaultBatch.id);
+                  }
+                  const { preCourseDate, midCourseDate } = getBatchMilestoneDates(defaultBatch?.id || '', fs?.midCourseDueDays);
+                  setNewAssignment((prev) => ({
+                    ...prev,
+                    feeStructureId: fs?.id || '',
+                    dueDate: preCourseDate,
+                    midCourseDueDate: midCourseDate,
+                  }));
+                  setShowAssignModal(true);
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-[#006FFF] hover:bg-[#0058D4] text-white shadow-sm flex items-center gap-1.5 transition-all"
+              >
+                <Plus className="w-4 h-4" /> Assign Fee to Student
+              </button>
+              <button
+                onClick={() => {
+                  setActionError(null);
+                  loadFeeStructures();
+                  const defaultBatch = batches[0];
+                  const fs = defaultBatch
+                    ? feeStructures.find((f) => f.batchId === defaultBatch.id && f.frequency === selectedBatchPlanType) ||
+                      feeStructures.find((f) => f.batchId === defaultBatch.id)
+                    : undefined;
+                  const { preCourseDate, midCourseDate } = getBatchMilestoneDates(defaultBatch?.id || '', fs?.midCourseDueDays);
+                  setNewBatchAssignment((prev) => ({
+                    ...prev,
+                    batchId: defaultBatch?.id || '',
+                    feeStructureId: fs?.id || '',
+                    dueDate: preCourseDate,
+                    midCourseDueDate: midCourseDate,
+                  }));
+                  setShowBatchAssignModal(true);
+                }}
+                className="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white shadow-sm flex items-center gap-1.5 transition-all"
+              >
+                <Layers className="w-4 h-4" /> Assign to Batch
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Global Alerts */}
@@ -896,6 +950,20 @@ export const FeesManagement: React.FC = () => {
                               <div className="text-[11px] text-[#64748B] font-mono">
                                 Adm: {a.student?.admissionNumber}
                               </div>
+                              {isSuperAdmin && (a.student?.franchise?.name || a.student?.institute?.name) && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {a.student?.franchise?.name && (
+                                    <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                      {a.student.franchise.name}
+                                    </span>
+                                  )}
+                                  {a.student?.institute?.name && (
+                                    <span className="text-[10px] text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                                      {a.student.institute.name}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 px-4">
                               <div className="font-semibold text-[#0F172A]">{a.feeStructure?.name}</div>
@@ -996,8 +1064,27 @@ export const FeesManagement: React.FC = () => {
                       return (
                         <tr key={p.id} className="hover:bg-[#F8FAFC]/50 transition-colors">
                           <td className="py-3 px-4 font-mono font-bold text-[#006FFF]">{p.receiptNumber}</td>
-                          <td className="py-3 px-4 font-semibold text-[#0F172A]">
-                            {p.student?.firstName} {p.student?.lastName}
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#0F172A]">
+                              {p.student?.firstName} {p.student?.lastName}
+                            </div>
+                            <div className="text-[11px] text-[#64748B] font-mono">
+                              Adm: {p.student?.admissionNumber}
+                            </div>
+                            {isSuperAdmin && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {(p.franchise?.name || p.student?.franchise?.name) && (
+                                  <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                                    {p.franchise?.name || p.student?.franchise?.name}
+                                  </span>
+                                )}
+                                {(p.institute?.name || p.student?.institute?.name) && (
+                                  <span className="text-[10px] text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded">
+                                    {p.institute?.name || p.student?.institute?.name}
+                                  </span>
+                                )}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-[#64748B]">
                             {p.feeAssignment?.feeStructure?.name} ({p.feeAssignment?.termLabel})
@@ -1011,12 +1098,21 @@ export const FeesManagement: React.FC = () => {
                             )}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-[#F8FAFC] text-[#006FFF] border border-[#E2E8F0]">
+                            <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                              p.method === 'ONLINE'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-[#F8FAFC] text-[#006FFF] border-[#E2E8F0]'
+                            }`}>
                               {p.method}
                             </span>
                           </td>
-                          <td className="py-3 px-4 font-mono text-[#64748B] text-[11px]">
-                            {p.transactionReference || 'N/A'}
+                          <td className="py-3 px-4 text-[#64748B] text-[11px]">
+                            <div className="font-mono font-medium">{p.transactionReference || p.gatewayPaymentId || 'N/A'}</div>
+                            {p.gatewayPaymentId && p.gatewayPaymentId !== p.transactionReference && (
+                              <div className="text-[10px] text-emerald-700 font-mono font-semibold">
+                                Razorpay: {p.gatewayPaymentId}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-4 text-[#64748B]">
                             {new Date(p.paidAt).toLocaleDateString('en-IN', {
@@ -1395,12 +1491,22 @@ export const FeesManagement: React.FC = () => {
             <div id="tuition-receipt" className="p-6 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] space-y-6">
               {/* Receipt Header */}
               <div className="flex flex-col sm:flex-row sm:items-start justify-between border-b border-[#E2E8F0] pb-4 gap-4">
-                <div>
-                  <h2 className="text-xl font-black text-[#0F172A]">{activeReceipt.institute?.name}</h2>
-                  <p className="text-xs text-[#64748B] mt-0.5">{activeReceipt.institute?.address || 'Course Center'}</p>
-                  <p className="text-xs text-[#64748B]">
-                    Phone: {activeReceipt.institute?.phone || 'N/A'} &bull; Email: {activeReceipt.institute?.email || 'N/A'}
-                  </p>
+                <div className="flex items-start gap-3">
+                  <img
+                    src="/logo-navbar.webp"
+                    alt="DigitalGhuru"
+                    className="h-10 w-auto object-contain mt-0.5"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                  <div>
+                    <h2 className="text-xl font-black text-[#0F172A]">{activeReceipt.institute?.name || 'DigitalGhuru Academy'}</h2>
+                    <p className="text-xs text-[#64748B] mt-0.5">{activeReceipt.institute?.address || 'Course Center'}</p>
+                    <p className="text-xs text-[#64748B]">
+                      Phone: {activeReceipt.institute?.phone || 'N/A'} &bull; Email: {activeReceipt.institute?.email || 'N/A'}
+                    </p>
+                  </div>
                 </div>
                 <div className="sm:text-right">
                   <span className="text-xs font-mono uppercase tracking-widest text-[#006FFF] font-bold block">

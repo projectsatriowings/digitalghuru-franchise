@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../services/api';
+import { formatCurrency } from '@tuition/shared';
 import {
   Building2,
   Users,
@@ -30,16 +31,20 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
   const [dashboardData, setDashboardData] = useState<any>(null);
   const [franchiseList, setFranchiseList] = useState<any[]>([]);
   const [courseList, setCourseList] = useState<any[]>([]);
+  const [feeCollections, setFeeCollections] = useState<any>(null);
+  const [feeSummary, setFeeSummary] = useState<any>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date>(new Date());
 
   const fetchDashboard = async (forceRefresh = false) => {
     try {
       setLoading(true);
       const opts = forceRefresh ? { skipCache: true } : undefined;
-      const [franchiseDashRes, franchisesRes, coursesRes] = await Promise.all([
+      const [franchiseDashRes, franchisesRes, coursesRes, collectionsRes, feeSummaryRes] = await Promise.all([
         apiFetch('/franchises/dashboard/super-admin', opts),
         apiFetch('/franchises', opts),
         apiFetch('/courses', opts),
+        apiFetch('/fees/reports/collections', opts),
+        apiFetch('/fees/reports/summary', opts),
       ]);
 
       if (franchiseDashRes.success) {
@@ -50,6 +55,12 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
       }
       if (coursesRes.success && Array.isArray(coursesRes.data)) {
         setCourseList(coursesRes.data);
+      }
+      if (collectionsRes.success) {
+        setFeeCollections(collectionsRes.data);
+      }
+      if (feeSummaryRes.success) {
+        setFeeSummary(feeSummaryRes.data);
       }
       setLastRefreshed(new Date());
     } catch (err) {
@@ -379,6 +390,139 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ onNavi
                 className="text-sky-700 font-bold hover:underline cursor-pointer"
               >
                 View Student Directory &rarr;
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Student Course Fee Collections Oversight (Central HQ) */}
+      <div>
+        <div className="flex items-center justify-between mb-3.5">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <CreditCard className="w-4 h-4 text-emerald-600" /> Student Fee Collections &amp; Central Gateway
+            </h2>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Direct Central Account
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab?.('fees')}
+            className="text-xs font-bold text-[#006FFF] hover:underline cursor-pointer flex items-center gap-1"
+          >
+            <span>View All Student Payments</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* Card 1: Total Platform Collections */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-xs text-slate-500 uppercase font-bold tracking-wider">
+                <span>Total Collected</span>
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600">
+                  <CreditCard className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-emerald-700 mt-2 font-display">
+                {loading ? '...' : formatCurrency(feeCollections?.netCollected || 0)}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                {feeCollections?.transactionCount || 0} student payment transactions
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">All Centers</span>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('fees')}
+                className="text-emerald-700 font-bold hover:underline cursor-pointer"
+              >
+                Open Collections &rarr;
+              </button>
+            </div>
+          </div>
+
+          {/* Card 2: Razorpay Online Collections */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-xs text-slate-500 uppercase font-bold tracking-wider">
+                <span>Razorpay Online</span>
+                <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-[#006FFF]">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-slate-900 mt-2 font-display">
+                {loading ? '...' : formatCurrency(feeCollections?.methodBreakdown?.ONLINE?.total || 0)}
+              </div>
+              <div className="text-[11px] text-emerald-700 font-semibold mt-1">
+                {feeCollections?.methodBreakdown?.ONLINE?.count || 0} online payments processed
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">Instant Central Credit</span>
+              <span className="text-xs font-semibold text-emerald-700">Razorpay Gateway</span>
+            </div>
+          </div>
+
+          {/* Card 3: Counter / Offline Remitted */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-xs text-slate-500 uppercase font-bold tracking-wider">
+                <span>Campus / Offline</span>
+                <div className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                  <Coins className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-slate-900 mt-2 font-display">
+                {loading
+                  ? '...'
+                  : formatCurrency(
+                      (feeCollections?.methodBreakdown?.CASH?.total || 0) +
+                        (feeCollections?.methodBreakdown?.BANK_TRANSFER?.total || 0) +
+                        (feeCollections?.methodBreakdown?.UPI?.total || 0)
+                    )}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                {(feeCollections?.methodBreakdown?.CASH?.count || 0) +
+                  (feeCollections?.methodBreakdown?.BANK_TRANSFER?.count || 0) +
+                  (feeCollections?.methodBreakdown?.UPI?.count || 0)}{' '}
+                offline/counter receipts
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">Counter &amp; Bank</span>
+              <span className="text-xs font-semibold text-slate-600">Branch Remitted</span>
+            </div>
+          </div>
+
+          {/* Card 4: Outstanding Invoices */}
+          <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs hover:border-slate-300 transition-all flex flex-col justify-between">
+            <div>
+              <div className="flex items-center justify-between text-xs text-slate-500 uppercase font-bold tracking-wider">
+                <span>Outstanding Course Fees</span>
+                <div className="w-8 h-8 rounded-xl bg-purple-50 border border-purple-200 flex items-center justify-center text-purple-600">
+                  <Clock className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="text-2xl font-black text-slate-900 mt-2 font-display">
+                {loading ? '...' : formatCurrency(feeSummary?.totalOutstanding || 0)}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-1">
+                {feeSummary?.counts?.pending || 0} pending · {feeSummary?.counts?.fullyPaid || 0} fully paid
+              </div>
+            </div>
+            <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span className="text-slate-400">Student Receivables</span>
+              <button
+                type="button"
+                onClick={() => onNavigateTab?.('fees')}
+                className="text-purple-700 font-bold hover:underline cursor-pointer"
+              >
+                Track Invoices &rarr;
               </button>
             </div>
           </div>
