@@ -200,6 +200,45 @@ export declare function formatCurrency(val: number | string | undefined | null, 
     showDecimals?: boolean;
     space?: boolean;
 }): string;
+export declare const SalaryPayer: {
+    readonly DIGITALGHURU: "DIGITALGHURU";
+    readonly FRANCHISE: "FRANCHISE";
+};
+export type SalaryPayer = (typeof SalaryPayer)[keyof typeof SalaryPayer];
+export declare const SalaryType: {
+    readonly MONTHLY: "MONTHLY";
+};
+export type SalaryType = (typeof SalaryType)[keyof typeof SalaryType];
+export declare const PayrollStatus: {
+    readonly DRAFT: "DRAFT";
+    readonly PENDING_APPROVAL: "PENDING_APPROVAL";
+    readonly APPROVED: "APPROVED";
+    readonly PARTIALLY_PAID: "PARTIALLY_PAID";
+    readonly PAID: "PAID";
+    readonly CANCELLED: "CANCELLED";
+};
+export type PayrollStatus = (typeof PayrollStatus)[keyof typeof PayrollStatus];
+export declare const PayrollPaymentStatus: {
+    readonly UNPAID: "UNPAID";
+    readonly PARTIALLY_PAID: "PARTIALLY_PAID";
+    readonly PAID: "PAID";
+};
+export type PayrollPaymentStatus = (typeof PayrollPaymentStatus)[keyof typeof PayrollPaymentStatus];
+export declare const PayrollAdjustmentType: {
+    readonly ADDITION: "ADDITION";
+    readonly DEDUCTION: "DEDUCTION";
+};
+export type PayrollAdjustmentType = (typeof PayrollAdjustmentType)[keyof typeof PayrollAdjustmentType];
+export declare const PayrollAdjustmentCategory: {
+    readonly BONUS: "BONUS";
+    readonly INCENTIVE: "INCENTIVE";
+    readonly OVERTIME: "OVERTIME";
+    readonly ATTENDANCE_ADJUSTMENT: "ATTENDANCE_ADJUSTMENT";
+    readonly UNPAID_LEAVE: "UNPAID_LEAVE";
+    readonly ADVANCE_RECOVERY: "ADVANCE_RECOVERY";
+    readonly OTHER: "OTHER";
+};
+export type PayrollAdjustmentCategory = (typeof PayrollAdjustmentCategory)[keyof typeof PayrollAdjustmentCategory];
 export * from './theme.js';
 export * from './voiceMatching.js';
 //# sourceMappingURL=index.d.ts.map

@@ -167,6 +167,40 @@ export function formatCurrency(val, options) {
     const sep = options?.space !== false ? ' ' : '';
     return `₹${sep}${formatted}`;
 }
+// Payroll Enums and Types
+export const SalaryPayer = {
+    DIGITALGHURU: 'DIGITALGHURU',
+    FRANCHISE: 'FRANCHISE',
+};
+export const SalaryType = {
+    MONTHLY: 'MONTHLY',
+};
+export const PayrollStatus = {
+    DRAFT: 'DRAFT',
+    PENDING_APPROVAL: 'PENDING_APPROVAL',
+    APPROVED: 'APPROVED',
+    PARTIALLY_PAID: 'PARTIALLY_PAID',
+    PAID: 'PAID',
+    CANCELLED: 'CANCELLED',
+};
+export const PayrollPaymentStatus = {
+    UNPAID: 'UNPAID',
+    PARTIALLY_PAID: 'PARTIALLY_PAID',
+    PAID: 'PAID',
+};
+export const PayrollAdjustmentType = {
+    ADDITION: 'ADDITION',
+    DEDUCTION: 'DEDUCTION',
+};
+export const PayrollAdjustmentCategory = {
+    BONUS: 'BONUS',
+    INCENTIVE: 'INCENTIVE',
+    OVERTIME: 'OVERTIME',
+    ATTENDANCE_ADJUSTMENT: 'ATTENDANCE_ADJUSTMENT',
+    UNPAID_LEAVE: 'UNPAID_LEAVE',
+    ADVANCE_RECOVERY: 'ADVANCE_RECOVERY',
+    OTHER: 'OTHER',
+};
 // Export Shared Design Tokens
 export * from './theme.js';
 export * from './voiceMatching.js';

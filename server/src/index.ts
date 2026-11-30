@@ -30,6 +30,7 @@ import franchiseRoutes from './modules/franchise/franchise.routes.js';
 import coursesRoutes from './modules/courses/courses.routes.js';
 import settlementRoutes from './modules/settlements/settlement.routes.js';
 import recordedSessionsRoutes from './modules/recorded-sessions/recorded-sessions.routes.js';
+import payrollRoutes from './modules/payroll/payroll.routes.js';
 import { handleRazorpayWebhook } from './modules/payments/webhook.controller.js';
 import { isPublicCourseFolder, printStorageDiagnostics, StorageManager } from './utils/storage.js';
 import { streamPublicMedia, streamProtectedMedia } from './modules/courses/courses.controller.js';
@@ -162,6 +163,7 @@ const apiRoutesMap: [string, any][] = [
   ['/courses', coursesRoutes],
   ['/settlements', settlementRoutes],
   ['/recorded-sessions', recordedSessionsRoutes],
+  ['/payroll', payrollRoutes],
 ];
 
 for (const [routePath, router] of apiRoutesMap) {

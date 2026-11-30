@@ -21,6 +21,7 @@ import {
   Compass,
   Laptop,
   Video,
+  Wallet,
   X,
 } from 'lucide-react';
 
@@ -105,6 +106,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <CreditCard className="w-5 h-5 shrink-0 text-[#FEDC32]" /> Monthly Settlements
             </button>
             <button
+              onClick={() => handleSelect('payroll')}
+              className={navItemClass('payroll')}
+            >
+              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Payroll Management
+            </button>
+            <button
               onClick={() => handleSelect('staff')}
               className={navItemClass('staff')}
             >
@@ -152,6 +159,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={navItemClass('staff_attendance')}
             >
               <Calendar className="w-5 h-5 shrink-0" /> Trainer Attendance
+            </button>
+            <button
+              onClick={() => handleSelect('franchise_payroll_status')}
+              className={navItemClass('franchise_payroll_status')}
+            >
+              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll Status
             </button>
             <button
               onClick={() => handleSelect('students')}
@@ -230,6 +243,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <Calendar className="w-5 h-5 shrink-0" /> Trainer Attendance
             </button>
+            <button
+              onClick={() => handleSelect('franchise_payroll_status')}
+              className={navItemClass('franchise_payroll_status')}
+            >
+              <Wallet className="w-5 h-5 shrink-0 text-emerald-400" /> Trainer Payroll Status
+            </button>
 
             <button
               onClick={() => handleSelect('students')}
@@ -293,10 +312,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {role === 'STAFF' && (
           <>
             <button
-              onClick={() => onSelectTab('my_attendance')}
+              onClick={() => handleSelect('my_attendance')}
               className={navItemClass('my_attendance')}
             >
               <Compass className="w-4 h-4" /> My Attendance (GPS)
+            </button>
+
+            <button
+              onClick={() => handleSelect('my_payslips')}
+              className={navItemClass('my_payslips')}
+            >
+              <Wallet className="w-4 h-4 text-emerald-400" /> My Payslips
             </button>
 
             <button

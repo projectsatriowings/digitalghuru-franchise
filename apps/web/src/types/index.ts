@@ -515,3 +515,226 @@ export interface Subject {
     enrollments?: number;
   };
 }
+
+// -------------------------------------------------------------
+// TRAINER SALARY & PAYROLL MANAGEMENT TYPES
+// -------------------------------------------------------------
+export type SalaryPayer = 'DIGITALGHURU' | 'FRANCHISE';
+export type SalaryType = 'MONTHLY';
+export type PayrollStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED';
+export type PayrollPaymentStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
+export type PayrollAdjustmentType = 'ADDITION' | 'DEDUCTION';
+export type PayrollAdjustmentCategory = 'BONUS' | 'INCENTIVE' | 'OVERTIME' | 'ATTENDANCE_ADJUSTMENT' | 'UNPAID_LEAVE' | 'ADVANCE_RECOVERY' | 'OTHER';
+
+export interface TrainerSalaryAssignment {
+  id: string;
+  staffProfileId: string;
+  userId: string;
+  employeeCode?: string | null;
+  franchiseId?: string | null;
+  instituteId: string;
+  salaryPayer: SalaryPayer;
+  salaryType: SalaryType;
+  basicSalary: number | string;
+  allowances: number | string;
+  fixedDeductions: number | string;
+  effectiveFrom: string;
+  effectiveUntil?: string | null;
+  isActive: boolean;
+  remarks?: string | null;
+  createdById?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  staffProfile?: {
+    id: string;
+    employeeCode?: string | null;
+    designation?: string | null;
+    department?: string | null;
+    user: {
+      id: string;
+      fullName: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+  };
+  institute?: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  franchise?: {
+    id: string;
+    name: string;
+    code: string;
+  } | null;
+}
+
+export interface PayrollAdjustment {
+  id: string;
+  payrollRecordId: string;
+  type: PayrollAdjustmentType;
+  category: PayrollAdjustmentCategory;
+  amount: number | string;
+  remarks: string;
+  createdById?: string | null;
+  createdBy?: { id: string; fullName: string } | null;
+  createdAt: string;
+}
+
+export interface SalaryPayment {
+  id: string;
+  paymentNumber: string;
+  payrollRecordId: string;
+  amount: number | string;
+  paymentDate: string;
+  paymentMethod: 'BANK_TRANSFER' | 'UPI' | 'CASH' | 'CHEQUE';
+  referenceNumber?: string | null;
+  notes?: string | null;
+  recordedById?: string | null;
+  recordedBy?: { id: string; fullName: string } | null;
+  createdAt: string;
+}
+
+export interface PayrollRecord {
+  id: string;
+  payslipNumber: string;
+  staffProfileId: string;
+  userId: string;
+  salaryAssignmentId: string;
+  franchiseId?: string | null;
+  instituteId: string;
+  salaryMonth: number;
+  salaryYear: number;
+  salaryPayer: SalaryPayer;
+  salaryType: SalaryType;
+  basicSalary: number | string;
+  allowances: number | string;
+  bonusAdditions: number | string;
+  fixedDeductions: number | string;
+  manualDeductions: number | string;
+  grossSalary: number | string;
+  totalDeductions: number | string;
+  netPayable: number | string;
+  amountPaid: number | string;
+  remainingBalance: number | string;
+  status: PayrollStatus;
+  paymentStatus: PayrollPaymentStatus;
+  remarks?: string | null;
+  createdById?: string | null;
+  approvedById?: string | null;
+  approvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  staffProfile?: {
+    id: string;
+    employeeCode?: string | null;
+    designation?: string | null;
+    department?: string | null;
+    user: {
+      id: string;
+      fullName: string;
+      email?: string | null;
+      phone?: string | null;
+    };
+  };
+  franchise?: {
+    id: string;
+    name: string;
+    code: string;
+    address?: string | null;
+    city?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  } | null;
+  institute?: {
+    id: string;
+    name: string;
+    code: string;
+    address?: string | null;
+    city?: string | null;
+  };
+  createdBy?: { id: string; fullName: string } | null;
+  approvedBy?: { id: string; fullName: string } | null;
+  adjustments?: PayrollAdjustment[];
+  payments?: SalaryPayment[];
+  attendanceSummary?: {
+    totalLoggedSessions: number;
+    presentDays: number;
+    lateDays: number;
+    leaveDays: number;
+    absentDays: number;
+  };
+}
+
+export interface PayrollDashboardSummary {
+  totalGrossSalary: number;
+  totalDeductions: number;
+  totalNetPayable: number;
+  totalPaid: number;
+  pendingPayment: number;
+  trainerCount: number;
+  recordCount: number;
+  statusCounts: {
+    DRAFT: number;
+    PENDING_APPROVAL: number;
+    APPROVED: number;
+    PARTIALLY_PAID: number;
+    PAID: number;
+  };
+}
+
+export interface PayslipData {
+  payslipNumber: string;
+  generatedDate: string;
+  salaryMonth: number;
+  salaryYear: number;
+  companyName: string;
+  franchiseName: string;
+  franchiseCode: string;
+  branchName: string;
+  branchAddress: string;
+  trainerName: string;
+  employeeCode: string;
+  designation: string;
+  department: string;
+  salaryPayer: SalaryPayer;
+  salaryType: SalaryType;
+  basicSalary: number;
+  allowances: number;
+  bonusAdditions: number;
+  fixedDeductions: number;
+  manualDeductions: number;
+  grossSalary: number;
+  totalDeductions: number;
+  netSalary: number;
+  paidAmount: number;
+  remainingBalance: number;
+  paymentStatus: PayrollPaymentStatus;
+  payrollStatus: PayrollStatus;
+  approvedAt?: string | null;
+  approvedBy?: string | null;
+  adjustments: Array<{
+    id: string;
+    type: PayrollAdjustmentType;
+    category: PayrollAdjustmentCategory;
+    amount: number;
+    remarks: string;
+  }>;
+  payments: Array<{
+    paymentNumber: string;
+    amount: number;
+    paymentDate: string;
+    paymentMethod: string;
+    referenceNumber?: string | null;
+    notes?: string | null;
+    recordedBy?: string | null;
+  }>;
+  attendanceSummary?: {
+    totalLoggedSessions: number;
+    presentDays: number;
+    lateDays: number;
+    leaveDays: number;
+    absentDays: number;
+  };
+}
+
