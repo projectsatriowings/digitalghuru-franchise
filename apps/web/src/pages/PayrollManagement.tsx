@@ -531,7 +531,7 @@ export const PayrollManagement: React.FC = () => {
       {/* TAB 1: PAYROLL REGISTER TABLE */}
       {activeTab === 'register' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto min-h-[300px]">
             <table className="w-full text-left text-xs divide-y divide-slate-200">
               <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
                 <tr>

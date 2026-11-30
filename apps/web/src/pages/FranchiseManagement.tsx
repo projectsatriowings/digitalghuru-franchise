@@ -1618,7 +1618,7 @@ export const FranchiseManagement: React.FC = () => {
             </div>
           </div>
 
-          <div className="w-full rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto">
+          <div className="w-full rounded-xl border border-slate-200 bg-white shadow-xs overflow-x-auto min-h-[300px]">
             <table className="w-full text-left text-xs table-auto min-w-[700px]">
               <thead className="bg-[#F8FAFC] text-[11px] font-bold text-[#64748B] uppercase tracking-wider border-b border-slate-200">
                 <tr>
