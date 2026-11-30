@@ -1,6 +1,7 @@
 import { markNotificationEntityAsRead } from '../../services/notificationService';
 import React, { useState } from 'react';
 import { apiFetch } from '../../services/api';
+import { loadRazorpaySDK } from '../../utils/razorpay';
 import {
   CreditCard,
   Receipt,
@@ -69,7 +70,15 @@ export const ParentFeesView: React.FC<ParentFeesViewProps> = ({
       setInitiatingPayment(true);
       setPaymentError(null);
 
-      // 1. Create order on backend
+      // 1. Ensure Razorpay Checkout SDK is loaded
+      const isLoaded = await loadRazorpaySDK();
+      if (!isLoaded || typeof (window as any).Razorpay === 'undefined') {
+        throw new Error(
+          'Unable to load Razorpay payment gateway. Please check your internet connection or disable ad-blockers and try again.'
+        );
+      }
+
+      // 2. Create order on backend
       const orderRes = await apiFetch('/fees/online/create-order', {
         method: 'POST',
         body: JSON.stringify({
@@ -85,42 +94,50 @@ export const ParentFeesView: React.FC<ParentFeesViewProps> = ({
 
       const orderData = orderRes.data;
 
-      // 2. Check if window.Razorpay exists (in production) or run verified simulated flow
-      if (typeof (window as any).Razorpay !== 'undefined' && !orderData.isSimulated) {
-        const options = {
-          key: orderData.keyId,
-          amount: Math.round(orderData.amount * 100),
-          currency: orderData.currency || 'INR',
-          name: 'Digital Ghuru Center',
-          description: `Fee: ${orderData.feeName} (${orderData.termLabel})`,
-          order_id: orderData.orderId,
-          handler: async function (response: any) {
-            await verifyPaymentOnServer(
-              response.razorpay_order_id,
-              response.razorpay_payment_id,
-              response.razorpay_signature
-            );
-          },
-          prefill: {
-            name: `${student.firstName} ${student.lastName}`,
-          },
-          theme: {
-            color: '#4E342E',
-          },
-        };
-        const rzp = new (window as any).Razorpay(options);
-        rzp.on('payment.failed', function (response: any) {
-          setPaymentError(response.error.description || 'Payment was declined by bank');
-        });
-        rzp.open();
-      } else {
-        // Verified Sandbox / Simulated Gateway Confirmation Flow
-        // Generates test signature and calls verify endpoint
-        const simulatedPaymentId = `pay_sim_${Date.now()}`;
-        const simulatedSignature = `sig_sim_${Date.now()}`;
-
-        await verifyPaymentOnServer(orderData.orderId, simulatedPaymentId, simulatedSignature);
+      if (!orderData.keyId) {
+        throw new Error('Razorpay Gateway is not configured. Missing merchant Key ID.');
       }
+
+      if (orderData.isSimulated) {
+        throw new Error(
+          'Payment gateway is running in simulated mode. Real Razorpay checkout requires valid RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in the server environment.'
+        );
+      }
+
+      // 3. Open Razorpay Checkout Modal
+      const options = {
+        key: orderData.keyId,
+        amount: Math.round(orderData.amount * 100),
+        currency: orderData.currency || 'INR',
+        name: 'DigitalGhuru Academy',
+        description: `Fee: ${orderData.feeName} (${orderData.termLabel})`,
+        order_id: orderData.orderId,
+        handler: async function (response: any) {
+          await verifyPaymentOnServer(
+            response.razorpay_order_id,
+            response.razorpay_payment_id,
+            response.razorpay_signature
+          );
+        },
+        prefill: {
+          name: `${student.firstName || ''} ${student.lastName || ''}`.trim(),
+          contact: student.phone || '',
+        },
+        theme: {
+          color: '#006FFF',
+        },
+        modal: {
+          ondismiss: function () {
+            setInitiatingPayment(false);
+          },
+        },
+      };
+      const rzp = new (window as any).Razorpay(options);
+      rzp.on('payment.failed', function (response: any) {
+        setPaymentError(response.error?.description || 'Payment was declined by bank');
+        setInitiatingPayment(false);
+      });
+      rzp.open();
     } catch (err: any) {
       console.error('[Payment Checkout Error]', err);
       setPaymentError(err.message || 'Payment initiation failed');
