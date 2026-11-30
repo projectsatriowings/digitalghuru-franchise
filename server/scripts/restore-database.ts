@@ -55,51 +55,84 @@ async function restoreDatabase() {
   const data: Record<string, any[]> = backup.data || {};
   const tableNames = Object.keys(data);
 
-  console.log(`Found ${tableNames.length} tables to restore.`);
+  const tablesWithData = tableNames.filter((t) => (data[t] || []).length > 0);
+  console.log(`Found ${tablesWithData.length} tables with data to restore.`);
 
-  // Temporarily disable foreign key constraints
-  console.log('Disabling foreign key constraints...');
-  await prisma.$executeRawUnsafe(`SET session_replication_role = 'replica';`);
-
-  let totalRestored = 0;
-
-  for (const table of tableNames) {
-    const rows = data[table];
-    if (!rows || rows.length === 0) continue;
-
-    console.log(`Restoring table "${table}" (${rows.length} rows)...`);
-
-    // Clean existing table records in target
-    await prisma.$executeRawUnsafe(`DELETE FROM "${table}";`);
-
-    const columns = Object.keys(rows[0]);
-    const colList = columns.map((c) => `"${c}"`).join(', ');
-
-    // Batch insert in chunks of 100
-    const CHUNK_SIZE = 100;
-    for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
-      const chunk = rows.slice(i, i + CHUNK_SIZE);
-      const valuesList = chunk
-        .map((r) => `(${columns.map((c) => escapeSqlValue(r[c])).join(', ')})`)
-        .join(',\n');
-
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO "${table}" (${colList}) VALUES ${valuesList};`
-      );
+  // 1. Truncate existing tables in target database
+  console.log('\n[1/2] Cleaning target tables (TRUNCATE CASCADE)...');
+  for (const table of tablesWithData) {
+    try {
+      await prisma.$executeRawUnsafe(`TRUNCATE TABLE "${table}" CASCADE;`);
+    } catch (e: any) {
+      // Table might not exist yet or already empty
     }
-
-    totalRestored += rows.length;
   }
 
-  // Re-enable foreign key constraints
-  console.log('Re-enabling foreign key constraints...');
-  await prisma.$executeRawUnsafe(`SET session_replication_role = 'DEFAULT';`);
+  // 2. Multi-pass insertion to resolve foreign key dependencies without requiring SUPERUSER
+  console.log('\n[2/2] Restoring records with dependency-aware multi-pass insert...');
 
+  let pendingTables = [...tablesWithData];
+  let pass = 1;
+  const maxPasses = 10;
+  let totalRestored = 0;
+
+  while (pendingTables.length > 0 && pass <= maxPasses) {
+    console.log(`\n--- Pass ${pass}: Attempting ${pendingTables.length} pending tables ---`);
+    const nextPending: string[] = [];
+    let insertedInThisPass = 0;
+
+    for (const table of pendingTables) {
+      const rows = data[table];
+      try {
+        const columns = Object.keys(rows[0]);
+        const colList = columns.map((c) => `"${c}"`).join(', ');
+
+        const CHUNK_SIZE = 100;
+        for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
+          const chunk = rows.slice(i, i + CHUNK_SIZE);
+          const valuesList = chunk
+            .map((r) => `(${columns.map((c) => escapeSqlValue(r[c])).join(', ')})`)
+            .join(',\n');
+
+          await prisma.$executeRawUnsafe(
+            `INSERT INTO "${table}" (${colList}) VALUES ${valuesList};`
+          );
+        }
+
+        console.log(`  ✓ Restored "${table}" (${rows.length} rows)`);
+        totalRestored += rows.length;
+        insertedInThisPass++;
+      } catch (err: any) {
+        const msg = err.message || '';
+        if (msg.includes('foreign key') || msg.includes('violates foreign key constraint') || msg.includes('23503')) {
+          // Parent table not yet populated; retry in next pass
+          nextPending.push(table);
+        } else {
+          console.error(`  ✗ Error restoring "${table}":`, msg.substring(0, 160));
+          nextPending.push(table);
+        }
+      }
+    }
+
+    if (insertedInThisPass === 0 && nextPending.length > 0) {
+      console.warn(`\n[Warning] Could not resolve remaining ${nextPending.length} tables in pass ${pass}:`, nextPending);
+      break;
+    }
+
+    pendingTables = nextPending;
+    pass++;
+  }
+
+  console.log('\n================================================================');
+  console.log(' DATABASE RESTORE COMPLETED');
   console.log('================================================================');
-  console.log(' DATABASE RESTORE COMPLETED SUCCESSFULLY');
-  console.log('================================================================');
-  console.log(` Total Tables Restored: ${tableNames.length}`);
+  console.log(` Total Tables Restored:  ${tablesWithData.length - pendingTables.length} / ${tablesWithData.length}`);
   console.log(` Total Records Restored: ${totalRestored}`);
+  if (pendingTables.length > 0) {
+    console.log(` Tables with Pending Issues: ${pendingTables.join(', ')}`);
+  } else {
+    console.log(' All tables restored with 100% success!');
+  }
   console.log('================================================================');
 }
 
