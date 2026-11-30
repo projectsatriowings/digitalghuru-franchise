@@ -1552,7 +1552,7 @@ Please keep this login and password safe. Use your registered mobile number and 
         </div>
 
         {/* Students Table - Responsive layout, no overlap */}
-        <div className="w-full overflow-x-auto">
+        <div className="w-full overflow-x-auto min-h-[300px]">
           <table className="w-full text-left text-xs divide-y divide-[#EFEBE9] table-auto">
             <thead>
               <tr className="border-b border-[#E2E8F0] text-[#64748B] bg-[#F8FAFC] uppercase tracking-wider text-[11px]">
