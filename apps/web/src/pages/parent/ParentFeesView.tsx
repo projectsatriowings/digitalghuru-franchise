@@ -1,6 +1,7 @@
 import { markNotificationEntityAsRead } from '../../services/notificationService';
 import React, { useState } from 'react';
 import { apiFetch } from '../../services/api';
+import { OfficialReceiptModal } from '../../components/OfficialReceiptModal';
 import { loadRazorpaySDK } from '../../utils/razorpay';
 import {
   CreditCard,
@@ -260,15 +261,14 @@ export const ParentFeesView: React.FC<ParentFeesViewProps> = ({
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-bold text-[#0F172A]">{term.feeStructure?.name}</h4>
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          isPaid
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                             : term.calculatedStatus === 'PARTIALLY_PAID'
-                            ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                            : term.calculatedStatus === 'OVERDUE'
-                            ? 'bg-rose-100 text-rose-800 border border-rose-300'
-                            : 'bg-slate-100 text-slate-700 border border-slate-300'
-                        }`}
+                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                              : term.calculatedStatus === 'OVERDUE'
+                                ? 'bg-rose-100 text-rose-800 border border-rose-300'
+                                : 'bg-slate-100 text-slate-700 border border-slate-300'
+                          }`}
                       >
                         {term.calculatedStatus}
                       </span>
@@ -446,8 +446,8 @@ export const ParentFeesView: React.FC<ParentFeesViewProps> = ({
                     {initiatingPayment
                       ? 'Contacting Gateway...'
                       : verifyingPayment
-                      ? 'Verifying Signature...'
-                      : `Confirm & Pay ${formatCurrency(paymentAmount)}`}
+                        ? 'Verifying Signature...'
+                        : `Confirm & Pay ${formatCurrency(paymentAmount)}`}
                   </button>
                 </div>
               </div>
@@ -457,79 +457,14 @@ export const ParentFeesView: React.FC<ParentFeesViewProps> = ({
       )}
 
       {/* Printable Receipt Modal */}
-      {showReceiptModal && activeReceipt && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#E2E8F0] rounded-3xl w-full max-w-xl p-6 sm:p-8 space-y-4 shadow-2xl relative my-8">
-            <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-              <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-[#64748B]" /> Official Fee Receipt
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-[#006FFF] hover:bg-[#0058D4] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-                >
-                  <Printer className="w-4 h-4" /> Print / PDF
-                </button>
-                <button onClick={() => setShowReceiptModal(false)} className="text-[#94A3B8] hover:text-[#0F172A] p-1">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] space-y-4 text-xs">
-              <div className="flex justify-between border-b border-[#E2E8F0] pb-3">
-                <div>
-                  <h3 className="font-bold text-[#0F172A] text-base">{activeReceipt.institute?.name}</h3>
-                  <p className="text-[#64748B] text-[11px]">{activeReceipt.institute?.phone} &bull; {activeReceipt.institute?.email}</p>
-                </div>
-                <div className="text-right">
-                  <span className="font-mono font-bold text-[#006FFF] block">{activeReceipt.receiptNumber}</span>
-                  <span className="text-[#94A3B8] text-[11px] block">{new Date(activeReceipt.receiptDate).toLocaleDateString()}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 bg-white p-3 rounded-xl border border-[#E2E8F0]">
-                <div>
-                  <span className="text-[#94A3B8] text-[10px] uppercase block font-semibold">Student</span>
-                  <span className="font-bold text-[#0F172A]">{activeReceipt.student?.fullName}</span>
-                </div>
-                <div>
-                  <span className="text-[#94A3B8] text-[10px] uppercase block font-semibold">Admission No</span>
-                  <span className="font-mono text-[#0F172A]">{activeReceipt.student?.admissionNumber}</span>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Fee Description:</span>
-                  <span className="font-semibold text-[#0F172A]">{activeReceipt.feeDetails?.feeName} ({activeReceipt.feeDetails?.termLabel})</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Payment Method:</span>
-                  <span className="font-semibold text-[#0F172A]">{activeReceipt.feeDetails?.method || 'ONLINE'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-[#64748B]">Total Payable:</span>
-                  <span className="text-[#0F172A]">{formatCurrency(activeReceipt.feeDetails?.totalPayable)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-emerald-800 text-sm">
-                  <span>Amount Paid:</span>
-                  <span>{formatCurrency(activeReceipt.feeDetails?.amountPaid)}</span>
-                </div>
-                <div className="flex justify-between font-semibold text-amber-800">
-                  <span>Remaining Balance:</span>
-                  <span>{formatCurrency(activeReceipt.feeDetails?.remainingBalanceAfter)}</span>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-[#E2E8F0] text-[10px] text-[#94A3B8] text-center">
-                {activeReceipt.disclaimer}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <OfficialReceiptModal
+        isOpen={showReceiptModal && !!activeReceipt}
+        onClose={() => {
+          setShowReceiptModal(false);
+          setActiveReceipt(null);
+        }}
+        receiptData={activeReceipt}
+      />
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { apiFetch } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '@tuition/shared';
+import { OfficialReceiptModal } from '../../components/OfficialReceiptModal';
 import { loadRazorpaySDK } from '../../utils/razorpay';
 import {
   CreditCard,
@@ -334,15 +335,14 @@ export const StudentFeesView: React.FC = () => {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
-                            isPaid
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${isPaid
                               ? 'bg-emerald-100 text-emerald-800'
                               : a.calculatedStatus === 'PARTIALLY_PAID'
-                              ? 'bg-blue-100 text-blue-800'
-                              : a.calculatedStatus === 'OVERDUE'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
+                                ? 'bg-blue-100 text-blue-800'
+                                : a.calculatedStatus === 'OVERDUE'
+                                  ? 'bg-rose-100 text-rose-800'
+                                  : 'bg-amber-100 text-amber-800'
+                            }`}
                         >
                           {a.calculatedStatus}
                         </span>
@@ -592,88 +592,15 @@ export const StudentFeesView: React.FC = () => {
       {/* ========================================================================= */}
       {/* DIGITAL PAYMENT RECEIPT MODAL */}
       {/* ========================================================================= */}
-      {showReceiptModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white max-w-lg w-full rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <span className="font-bold text-xs text-slate-700">Digital Payment Receipt</span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="p-1.5 text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-200/50"
-                  title="Print Receipt"
-                >
-                  <Printer className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setShowReceiptModal(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/50"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs">
-              {loadingReceipt ? (
-                <div className="py-12 text-center text-slate-400">
-                  <RotateCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#006FFF]" />
-                  Loading receipt...
-                </div>
-              ) : activeReceipt ? (
-                <>
-                  <div className="text-center border-b border-slate-200 pb-4 space-y-1">
-                    <h3 className="font-black text-slate-900 text-base font-display">DIGITALGHURU EDUCATION</h3>
-                    <p className="text-slate-500 text-[11px]">{activeReceipt.institute?.name || 'Main Center Campus'}</p>
-                    <div className="inline-block px-3 py-1 bg-emerald-50 text-emerald-700 font-bold rounded-full text-[11px] border border-emerald-200 mt-1">
-                      Payment Confirmed (SUCCESS)
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-slate-700">
-                    <div>
-                      <span className="text-slate-400 block">Receipt No:</span>
-                      <span className="font-mono font-bold text-slate-900">{activeReceipt.receiptNumber}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Payment Date:</span>
-                      <span className="font-semibold">{new Date(activeReceipt.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Student Name:</span>
-                      <span className="font-bold text-slate-900">{activeReceipt.student?.firstName} {activeReceipt.student?.lastName}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Admission Number:</span>
-                      <span className="font-mono font-semibold">{activeReceipt.student?.admissionNumber}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Payment Method:</span>
-                      <span className="font-semibold uppercase">{activeReceipt.method}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Gateway Ref:</span>
-                      <span className="font-mono text-[11px]">{activeReceipt.transactionReference || '—'}</span>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-b border-slate-200 py-3 flex justify-between items-center">
-                    <div>
-                      <span className="font-bold text-slate-900 block">{activeReceipt.feeAssignment?.feeStructure?.name || 'Tuition Fee'}</span>
-                      <span className="text-slate-400 text-[11px]">{activeReceipt.feeAssignment?.termLabel || 'Installment'}</span>
-                    </div>
-                    <span className="text-lg font-black text-slate-900">{formatCurrency(activeReceipt.amountPaid)}</span>
-                  </div>
-
-                  <div className="text-center text-slate-400 text-[10px] pt-2">
-                    This is a computer-generated digital receipt and requires no physical signature.
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      )}
+      <OfficialReceiptModal
+        isOpen={showReceiptModal}
+        onClose={() => {
+          setShowReceiptModal(false);
+          setActiveReceipt(null);
+        }}
+        receiptData={activeReceipt}
+        loading={loadingReceipt}
+      />
     </div>
   );
 };

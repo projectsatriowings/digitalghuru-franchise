@@ -40,6 +40,20 @@ export const FeesManagement: React.FC = () => {
     user?.role === 'FRANCHISE_OWNER' ||
     user?.role === 'SUPER_ADMIN';
 
+  const [franchises, setFranchises] = useState<Array<{ id: string; name: string; code: string }>>([]);
+  const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
+
+  useEffect(() => {
+    if (isSuperAdmin) {
+      apiFetch<any>('/franchises')
+        .then((res) => {
+          const list = res?.data?.franchises || res?.franchises || (Array.isArray(res?.data) ? res.data : []);
+          setFranchises(list);
+        })
+        .catch(() => {});
+    }
+  }, [isSuperAdmin]);
+
   const [activeTab, setActiveTab] = useState<'dashboard' | 'assignments' | 'structures' | 'payments' | 'adjustments'>('dashboard');
 
   // Dashboard state
@@ -664,8 +678,9 @@ export const FeesManagement: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Global Alerts */}
+      {/* Global Alerts */}
         {actionSuccess && (
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-2">
