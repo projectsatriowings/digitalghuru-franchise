@@ -214,7 +214,7 @@ const AppContent: React.FC = () => {
   }
 
   return (
-    <div className="h-screen bg-[#F8FAFC] overflow-hidden text-slate-900 flex flex-col font-sans">
+    <div className="h-screen h-[100dvh] bg-[#F8FAFC] overflow-hidden text-slate-900 flex flex-col font-sans">
       <Navbar onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)} />
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
@@ -229,8 +229,8 @@ const AppContent: React.FC = () => {
           }}
         />
 
-        <main className="flex-1 overflow-y-auto flex flex-col justify-between bg-[#F8FAFC]">
-          <div className="p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto flex-1">
+        <main className="flex-1 overflow-y-auto flex flex-col justify-between bg-[#F8FAFC] min-w-0">
+          <div className="p-3 sm:p-5 lg:p-6 xl:p-8 max-w-[1600px] w-full mx-auto flex-1 min-w-0">
             <Suspense fallback={<PageSkeleton />}>
               <div key={currentTab} className="animate-in fade-in duration-150">
                 {currentTab === 'super_admin_dashboard' && user.role === 'SUPER_ADMIN' && (

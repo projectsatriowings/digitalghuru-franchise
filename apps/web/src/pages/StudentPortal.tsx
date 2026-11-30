@@ -299,50 +299,50 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({ initialSection = '
       </div>
 
       {/* Section Navigation Switcher */}
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-white px-4 rounded-2xl shadow-sm">
+      <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 bg-white px-3 sm:px-4 rounded-2xl shadow-sm overflow-x-auto scrollbar-none">
         <button
           type="button"
           onClick={() => setSection('overview')}
-          className={`py-3.5 px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+          className={`py-3 sm:py-3.5 px-2.5 sm:px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             section === 'overview'
               ? 'border-[#006FFF] text-[#006FFF]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <GraduationCap className="w-4 h-4" /> Overview & Academics
+          <GraduationCap className="w-4 h-4 shrink-0" /> Overview & Academics
         </button>
         <button
           type="button"
           onClick={() => setSection('courses')}
-          className={`py-3.5 px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+          className={`py-3 sm:py-3.5 px-2.5 sm:px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             section === 'courses'
               ? 'border-[#006FFF] text-[#006FFF]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Laptop className="w-4 h-4" /> LMS Courses & Certificates
+          <Laptop className="w-4 h-4 shrink-0" /> LMS Courses & Certificates
         </button>
         <button
           type="button"
           onClick={() => setSection('recordings')}
-          className={`py-3.5 px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+          className={`py-3 sm:py-3.5 px-2.5 sm:px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             section === 'recordings'
               ? 'border-[#006FFF] text-[#006FFF]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <Video className="w-4 h-4 text-rose-500" /> Recorded Sessions
+          <Video className="w-4 h-4 text-rose-500 shrink-0" /> Recorded Sessions
         </button>
         <button
           type="button"
           onClick={() => setSection('fees')}
-          className={`py-3.5 px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+          className={`py-3 sm:py-3.5 px-2.5 sm:px-3 font-bold text-xs border-b-2 transition-all flex items-center gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             section === 'fees'
               ? 'border-[#006FFF] text-[#006FFF]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          <CreditCard className="w-4 h-4" /> Fee Invoices & Payments
+          <CreditCard className="w-4 h-4 shrink-0" /> Fee Invoices & Payments
         </button>
       </div>
 

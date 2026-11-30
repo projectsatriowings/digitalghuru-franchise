@@ -122,20 +122,20 @@ export const Login: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full flex-1 bg-gradient-to-br from-[#F1F5F9] via-[#E8F0FE] to-[#F8FAFC] text-slate-800 flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden font-sans">
+    <div className="min-h-screen min-h-[100dvh] w-full flex-1 bg-gradient-to-br from-[#F1F5F9] via-[#E8F0FE] to-[#F8FAFC] text-slate-800 flex flex-col justify-center items-center p-3 sm:p-6 lg:p-8 relative overflow-hidden font-sans">
       {/* Background Floating Decorative Geometric Shapes */}
-      <div className="absolute top-10 left-12 w-24 h-24 rounded-3xl bg-[#006FFF]/10 rotate-12 blur-[1px] pointer-events-none animate-pulse" />
-      <div className="absolute bottom-12 left-16 w-32 h-32 rounded-full border-4 border-[#006FFF]/15 pointer-events-none" />
-      <div className="absolute top-20 right-16 w-20 h-20 rounded-2xl bg-[#FEDC32]/25 -rotate-6 pointer-events-none" />
-      <div className="absolute bottom-20 right-24 w-28 h-28 rounded-3xl bg-[#FE4D01]/10 rotate-45 pointer-events-none" />
-      <div className="absolute top-1/2 left-8 w-14 h-14 rounded-xl bg-purple-500/10 rotate-45 pointer-events-none" />
-      <div className="absolute top-1/3 right-8 w-16 h-16 rounded-full bg-blue-400/15 pointer-events-none" />
+      <div className="absolute top-10 left-12 w-24 h-24 rounded-3xl bg-[#006FFF]/10 rotate-12 blur-[1px] pointer-events-none animate-pulse hidden sm:block" />
+      <div className="absolute bottom-12 left-16 w-32 h-32 rounded-full border-4 border-[#006FFF]/15 pointer-events-none hidden sm:block" />
+      <div className="absolute top-20 right-16 w-20 h-20 rounded-2xl bg-[#FEDC32]/25 -rotate-6 pointer-events-none hidden sm:block" />
+      <div className="absolute bottom-20 right-24 w-28 h-28 rounded-3xl bg-[#FE4D01]/10 rotate-45 pointer-events-none hidden sm:block" />
+      <div className="absolute top-1/2 left-8 w-14 h-14 rounded-xl bg-purple-500/10 rotate-45 pointer-events-none hidden md:block" />
+      <div className="absolute top-1/3 right-8 w-16 h-16 rounded-full bg-blue-400/15 pointer-events-none hidden md:block" />
 
       {/* Main Container Card: Left = White Form Side, Right = Blue Image Side */}
-      <div className="w-full max-w-5xl bg-white rounded-[32px] sm:rounded-[36px] shadow-2xl shadow-blue-900/15 border border-slate-200/80 overflow-hidden relative z-10 flex flex-col min-h-[620px] md:min-h-[660px]">
+      <div className="w-full max-w-md md:max-w-4xl lg:max-w-5xl bg-white rounded-2xl sm:rounded-3xl md:rounded-[36px] shadow-2xl shadow-blue-900/15 border border-slate-200/80 overflow-hidden relative z-10 flex flex-col min-h-0 md:min-h-[520px] lg:min-h-[580px] xl:min-h-[620px] my-auto">
         {/* Multi-Institute Selection Step Override */}
         {pendingAuth ? (
-          <div className="p-8 sm:p-12 max-w-lg mx-auto my-auto w-full text-slate-900">
+          <div className="p-6 sm:p-10 lg:p-12 max-w-lg mx-auto my-auto w-full text-slate-900">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#006FFF] shadow-sm">
                 <Building2 className="w-6 h-6" />
@@ -187,34 +187,34 @@ export const Login: React.FC = () => {
             {/* ============================================================== */}
             {/* COLUMN 1 (LEFT 50% ON DESKTOP): WHITE SIDE - LOGIN FORM        */}
             {/* ============================================================== */}
-            <div className="w-full md:w-1/2 flex flex-col justify-between p-7 sm:p-10 lg:p-12 bg-white relative z-10 min-h-[580px] md:min-h-[640px]">
+            <div className="w-full md:w-1/2 flex flex-col justify-between p-6 sm:p-8 lg:p-10 xl:p-12 bg-white relative z-10">
 
 
               {/* Center: Centered Logo, Brand Name, Sign In, and Form */}
-              <div className="my-auto py-4 w-full max-w-sm sm:max-w-md mx-auto flex flex-col items-center">
+              <div className="my-auto py-2 sm:py-4 w-full max-w-sm sm:max-w-md mx-auto flex flex-col items-center">
                 {/* Centered Logo */}
                 <img
                   src={BRANDING.logo.navbar}
                   alt="Digital Ghuru"
-                  className="h-14 sm:h-16 w-auto object-contain mx-auto mb-2.5"
+                  className="h-12 sm:h-14 lg:h-16 w-auto object-contain mx-auto mb-2"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = BRANDING.logo.login;
                   }}
                 />
 
                 {/* Centered Brand Name */}
-                <div className="font-black text-xl sm:text-2xl tracking-tight text-slate-900 font-display text-center mb-1">
+                <div className="font-black text-xl sm:text-2xl tracking-tight text-slate-900 font-display text-center mb-0.5">
                   Digital Ghuru <span className="text-[#006FFF]">Franchise</span>
                 </div>
 
                 {/* Centered Sign in to Account (Reduced font size) */}
-                <h2 className="text-base sm:text-lg font-bold text-slate-600 text-center tracking-tight mb-4">
-                  Sign in to Account
+                <h2 className="text-xs sm:text-sm font-semibold text-slate-500 text-center tracking-tight mb-3">
+                  Sign in to your account
                 </h2>
 
                 {/* Demo Credentials Persona Circles */}
-                <div className="w-full flex flex-col items-center mb-4">
-                  <div className="flex items-center justify-center gap-2.5 sm:gap-3 py-1">
+                <div className="w-full flex flex-col items-center mb-3">
+                  <div className="flex items-center justify-center gap-2.5 sm:gap-3 py-0.5">
                     {DEMO_ACCOUNTS.map((demo) => {
                       const IconComp = demo.icon;
                       const isSelected = selectedRole === demo.role && identifier === demo.identifier;
@@ -224,13 +224,13 @@ export const Login: React.FC = () => {
                           type="button"
                           onClick={() => handleSelectDemo(demo)}
                           title={`${demo.label} (${demo.identifier})`}
-                          className={`w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer relative group ${
+                          className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer relative group ${
                             isSelected
                               ? 'bg-[#006FFF] text-white shadow-md shadow-blue-500/35 ring-2 ring-blue-400/50 scale-105'
                               : 'bg-slate-50 hover:bg-blue-50/80 text-slate-600 hover:text-[#006FFF] border border-slate-200/80 hover:border-blue-200'
                           }`}
                         >
-                          <IconComp className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                          <IconComp className="w-4 h-4" />
                           <span className="absolute -bottom-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-30 font-medium shadow-lg">
                             {demo.label}
                           </span>
@@ -239,7 +239,7 @@ export const Login: React.FC = () => {
                     })}
                   </div>
 
-                  <div className="w-full flex items-center gap-3 my-2.5 text-slate-300 text-xs">
+                  <div className="w-full flex items-center gap-3 my-2 text-slate-300 text-xs">
                     <div className="flex-1 h-px bg-slate-200/90" />
                     <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest">
                       or with credentials
@@ -250,17 +250,17 @@ export const Login: React.FC = () => {
 
                 {/* Error Banner */}
                 {error && (
-                  <div className="w-full mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                  <div className="w-full mb-3 p-2.5 sm:p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <span className="flex-1">{error}</span>
                   </div>
                 )}
 
                 {/* Form Fields */}
-                <form onSubmit={handleSignInSubmit} autoComplete="off" className="w-full space-y-4">
+                <form onSubmit={handleSignInSubmit} autoComplete="off" className="w-full space-y-3 sm:space-y-4">
                   {/* Identifier */}
                   <div className="relative">
-                    <div className="flex items-center bg-slate-100/90 hover:bg-slate-100 focus-within:bg-white rounded-full border border-slate-200/90 focus-within:border-[#006FFF] focus-within:ring-2 focus-within:ring-[#006FFF]/20 transition-all px-4 py-3">
+                    <div className="flex items-center bg-slate-100/90 hover:bg-slate-100 focus-within:bg-white rounded-full border border-slate-200/90 focus-within:border-[#006FFF] focus-within:ring-2 focus-within:ring-[#006FFF]/20 transition-all px-4 py-2.5 sm:py-3">
                       <Mail className="w-4 h-4 text-slate-400 mr-2.5 shrink-0" />
                       <input
                         type="text"
@@ -277,7 +277,7 @@ export const Login: React.FC = () => {
 
                   {/* Password */}
                   <div className="relative">
-                    <div className="flex items-center bg-slate-100/90 hover:bg-slate-100 focus-within:bg-white rounded-full border border-slate-200/90 focus-within:border-[#006FFF] focus-within:ring-2 focus-within:ring-[#006FFF]/20 transition-all px-4 py-3">
+                    <div className="flex items-center bg-slate-100/90 hover:bg-slate-100 focus-within:bg-white rounded-full border border-slate-200/90 focus-within:border-[#006FFF] focus-within:ring-2 focus-within:ring-[#006FFF]/20 transition-all px-4 py-2.5 sm:py-3">
                       <Lock className="w-4 h-4 text-slate-400 mr-2.5 shrink-0" />
                       <input
                         type={showPassword ? 'text' : 'password'}
@@ -301,11 +301,11 @@ export const Login: React.FC = () => {
                   </div>
 
                   {/* Submit Button */}
-                  <div className="pt-2 text-center">
+                  <div className="pt-1.5 sm:pt-2 text-center">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full bg-gradient-to-r from-[#006FFF] via-[#0058D4] to-[#0042A6] hover:from-[#0058D4] hover:to-[#003078] text-white font-bold text-xs uppercase tracking-widest py-3.5 px-8 rounded-full shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full bg-gradient-to-r from-[#006FFF] via-[#0058D4] to-[#0042A6] hover:from-[#0058D4] hover:to-[#003078] text-white font-bold text-xs uppercase tracking-widest py-3 sm:py-3.5 px-8 rounded-full shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       {loading ? (
                         <span className="animate-pulse">Signing in...</span>
@@ -323,38 +323,38 @@ export const Login: React.FC = () => {
             {/* ============================================================== */}
             {/* COLUMN 2 (RIGHT 50% ON DESKTOP): BLUE SIDE - PNG IMAGE        */}
             {/* ============================================================== */}
-            <div className="w-full md:w-1/2 flex flex-col justify-between items-center text-center p-8 sm:p-10 lg:p-12 bg-gradient-to-br from-[#006FFF] via-[#0058D4] to-[#0A2540] text-white relative overflow-hidden">
+            <div className="hidden md:flex md:w-1/2 flex-col justify-between items-center text-center p-6 lg:p-8 xl:p-10 bg-gradient-to-br from-[#006FFF] via-[#0058D4] to-[#0A2540] text-white relative overflow-hidden">
               {/* Glowing Background Decorative Orbs */}
               <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#FEDC32]/20 blur-2xl pointer-events-none" />
               <div className="absolute -bottom-12 -left-12 w-56 h-56 rounded-full bg-[#FE4D01]/15 blur-2xl pointer-events-none" />
 
               {/* Text Header */}
               <div className="relative z-10 max-w-sm mx-auto">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold mb-3">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-[11px] font-semibold mb-2 lg:mb-3">
                   <Sparkles className="w-3 h-3 text-[#FEDC32]" /> Enterprise LMS & Franchise Ops
                 </div>
-                <h2 className="text-3xl sm:text-4xl font-extrabold text-white font-display tracking-tight drop-shadow-sm">
+                <h2 className="text-2xl lg:text-3xl xl:text-4xl font-extrabold text-white font-display tracking-tight drop-shadow-sm">
                   Welcome Back!
                 </h2>
-                <p className="text-xs sm:text-sm text-blue-100/90 mt-2 font-normal leading-relaxed">
+                <p className="text-xs sm:text-sm text-blue-100/90 mt-1.5 lg:mt-2 font-normal leading-relaxed">
                   To keep connected with Digital Ghuru please login with your personal credentials.
                 </p>
               </div>
 
               {/* Interactive Vector Illustration Container with Gentle Floating & Hover Zoom */}
-              <div className="relative z-10 my-auto w-full max-w-sm sm:max-w-md flex justify-center items-center py-4 group cursor-pointer">
+              <div className="relative z-10 my-auto w-full max-w-xs sm:max-w-sm lg:max-w-md flex justify-center items-center py-2 lg:py-4 group cursor-pointer">
                 {/* Dynamic radial glow behind the illustration that intensifies on hover */}
-                <div className="absolute inset-0 max-w-[280px] sm:max-w-[320px] max-h-[280px] sm:max-h-[320px] mx-auto my-auto rounded-full bg-gradient-to-tr from-[#FEDC32]/25 via-[#006FFF]/30 to-[#FE4D01]/20 blur-3xl transition-all duration-700 ease-out group-hover:scale-125 group-hover:opacity-100 opacity-60 animate-pulse-glow pointer-events-none" />
+                <div className="absolute inset-0 max-w-[220px] lg:max-w-[280px] max-h-[220px] lg:max-h-[280px] mx-auto my-auto rounded-full bg-gradient-to-tr from-[#FEDC32]/25 via-[#006FFF]/30 to-[#FE4D01]/20 blur-3xl transition-all duration-700 ease-out group-hover:scale-125 group-hover:opacity-100 opacity-60 animate-pulse-glow pointer-events-none" />
 
                 <img
                   src="/images/auth-vector-illustration.png"
                   alt="Digital Ghuru Franchise & Digital Learning System"
-                  className="w-full h-auto max-h-[300px] sm:max-h-[340px] object-contain relative z-10 transition-all duration-500 ease-out transform group-hover:scale-110 group-hover:-translate-y-2 group-active:scale-95 drop-shadow-[0_15px_30px_rgba(0,0,0,0.35)] group-hover:drop-shadow-[0_25px_45px_rgba(0,0,0,0.45)] select-none animate-float-gentle"
+                  className="w-full h-auto max-h-[200px] lg:max-h-[260px] xl:max-h-[300px] object-contain relative z-10 transition-all duration-500 ease-out transform group-hover:scale-110 group-hover:-translate-y-2 group-active:scale-95 drop-shadow-[0_15px_30px_rgba(0,0,0,0.35)] group-hover:drop-shadow-[0_25px_45px_rgba(0,0,0,0.45)] select-none animate-float-gentle"
                 />
               </div>
 
               {/* Bottom Subtle Caption */}
-              <div className="relative z-10 text-[11px] text-blue-200/70 font-medium">
+              <div className="relative z-10 text-[10px] lg:text-[11px] text-blue-200/70 font-medium">
                 Digital Ghuru Enterprise LMS & Franchise Management
               </div>
             </div>

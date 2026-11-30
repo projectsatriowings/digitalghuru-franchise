@@ -47,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const navItemClass = (tab: string) => `
-    flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer w-full text-left
+    flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 lg:py-3 rounded-xl text-xs lg:text-sm font-semibold transition-all duration-150 cursor-pointer w-full text-left
     ${currentTab === tab
       ? 'bg-[#006FFF] text-white shadow-md shadow-[#006FFF]/30 font-bold'
       : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
@@ -56,8 +56,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const sidebarContent = (isDrawer: boolean) => (
     <aside
-      className={`w-72 border-r border-slate-800 bg-[#0F172A] h-full p-4 flex flex-col justify-between shrink-0 overflow-y-auto select-none ${
-        isDrawer ? 'shadow-2xl' : ''
+      className={`w-64 lg:w-68 xl:w-72 border-r border-slate-800 bg-[#0F172A] h-full p-3 lg:p-4 flex flex-col justify-between shrink-0 overflow-y-auto select-none ${
+        isDrawer ? 'shadow-2xl w-72' : ''
       }`}
     >
       <div className="space-y-1.5">
