@@ -72,23 +72,6 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
     'July', 'August', 'September', 'October', 'November', 'December',
   ];
 
-  const handleSubmitApproval = async () => {
-    if (!record) return;
-    try {
-      setActionLoading(true);
-      await apiFetch(`/payroll/records/${record.id}/submit-approval`, {
-        method: 'POST',
-      });
-      toast.success('Payroll submitted for approval.');
-      fetchRecord();
-      onRefreshList();
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to submit payroll');
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   const handleApprove = async () => {
     if (!record) return;
     try {
@@ -449,28 +432,7 @@ export const PayrollDetailsModal: React.FC<PayrollDetailsModalProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              {record.status === 'DRAFT' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleSubmitApproval}
-                    disabled={actionLoading}
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition-colors"
-                  >
-                    Submit for Approval
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleApprove}
-                    disabled={actionLoading}
-                    className="px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition-colors flex items-center gap-1.5"
-                  >
-                    <UserCheck className="w-3.5 h-3.5" /> Approve Payroll
-                  </button>
-                </>
-              )}
-
-              {record.status === 'PENDING_APPROVAL' && (
+              {(record.status === 'DRAFT' || record.status === 'PENDING_APPROVAL') && (
                 <button
                   type="button"
                   onClick={handleApprove}

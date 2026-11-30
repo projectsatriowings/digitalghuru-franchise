@@ -150,10 +150,10 @@ export const PayslipModal: React.FC<PayslipModalProps> = ({ isOpen, onClose, pay
             </div>
             <div>
               <span className="block text-slate-600 uppercase font-bold text-[10px] tracking-wider mb-0.5">
-                Salary Payer
+                Campus Branch
               </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-[#006FFF]/10 text-[#006FFF]">
-                {payslip.salaryPayer === 'DIGITALGHURU' ? 'Central (DigitalGhuru)' : 'Franchise Partner'}
+              <span className="font-semibold text-slate-800">
+                {payslip.branchName || 'Main Campus'}
               </span>
             </div>
           </div>

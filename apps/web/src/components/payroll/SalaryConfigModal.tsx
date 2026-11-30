@@ -211,30 +211,14 @@ export const SalaryConfigModal: React.FC<SalaryConfigModalProps> = ({
             )}
           </div>
 
-          {/* Salary Payer & Salary Type */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Salary Payer <span className="text-rose-500">*</span>
-              </label>
-              <div className="px-3.5 py-2.5 rounded-xl border border-sky-200 bg-sky-50 text-sm text-sky-900 font-semibold flex items-center justify-between">
-                <span>DigitalGhuru Central HQ</span>
-                <span className="text-[10px] uppercase font-bold text-[#006FFF] bg-sky-100 px-2 py-0.5 rounded-full border border-sky-200">
-                  Central Payer
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-600 block mt-1">
-                Centrally funded operating expense by DigitalGhuru HQ.
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                Salary Type
-              </label>
-              <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 font-semibold">
-                Fixed Monthly Salary
-              </div>
+          {/* Salary Type */}
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              Salary Type
+            </label>
+            <div className="px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 font-semibold flex items-center justify-between">
+              <span>Fixed Monthly Salary</span>
+              <span className="text-xs text-slate-500 font-normal">Calculated on a calendar month basis</span>
             </div>
           </div>
 

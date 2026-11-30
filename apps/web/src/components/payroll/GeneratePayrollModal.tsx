@@ -25,7 +25,6 @@ export const GeneratePayrollModal: React.FC<GeneratePayrollModalProps> = ({
   const [salaryMonth, setSalaryMonth] = useState(now.getMonth() + 1);
   const [salaryYear, setSalaryYear] = useState(now.getFullYear());
   const [franchiseId, setFranchiseId] = useState('ALL');
-  const [salaryPayer, setSalaryPayer] = useState<'ALL' | 'DIGITALGHURU' | 'FRANCHISE'>('ALL');
   const [loading, setLoading] = useState(false);
 
   if (!isOpen) return null;
@@ -46,7 +45,6 @@ export const GeneratePayrollModal: React.FC<GeneratePayrollModalProps> = ({
           salaryMonth: Number(salaryMonth),
           salaryYear: Number(salaryYear),
           franchiseId: isSuperAdmin && franchiseId !== 'ALL' ? franchiseId : undefined,
-          salaryPayer: salaryPayer !== 'ALL' ? salaryPayer : undefined,
         }),
       });
 
@@ -144,22 +142,6 @@ export const GeneratePayrollModal: React.FC<GeneratePayrollModalProps> = ({
               </select>
             </div>
           )}
-
-          {/* Salary Payer Filter */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-              Salary Payer Filter
-            </label>
-            <select
-              value={salaryPayer}
-              onChange={(e) => setSalaryPayer(e.target.value as any)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-hidden focus:ring-2 focus:ring-[#006FFF] bg-white font-medium"
-            >
-              <option value="ALL">All Payers (Central & Franchise)</option>
-              <option value="DIGITALGHURU">DigitalGhuru Central HQ Only</option>
-              <option value="FRANCHISE">Franchise Partners Only</option>
-            </select>
-          </div>
 
           <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />

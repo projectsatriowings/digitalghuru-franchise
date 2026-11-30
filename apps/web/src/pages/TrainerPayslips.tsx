@@ -48,14 +48,11 @@ export const TrainerPayslips: React.FC = () => {
   const fetchMyPayslips = async () => {
     try {
       setLoading(true);
-      const res = await apiFetch('/payroll/my-payslips');
-      if (!res.ok) {
-        throw new Error('Failed to load salary & payslips');
+      const res = await apiFetch<any>('/payroll/my-payslips');
+      if (res?.data) {
+        setTrainerData(res.data);
       }
-      const json = await res.json();
-      setTrainerData(json.data);
     } catch (err: any) {
-      toast.show(err.message || 'Error fetching payslips', 'error');
       toast.error(err.message || 'Error fetching payslips');
     } finally {
       setLoading(false);
@@ -68,14 +65,15 @@ export const TrainerPayslips: React.FC = () => {
 
   const handleOpenPayslip = async (recordId: string) => {
     try {
-      const res = await apiFetch(`/payroll/records/${recordId}/payslip`);
-      if (!res.ok) throw new Error('Could not retrieve payslip details');
-      const json = await res.json();
-      setSelectedPayslip(json.data);
-      setShowPayslipModal(true);
+      const res = await apiFetch<any>(`/payroll/records/${recordId}/payslip`);
+      if (res?.data) {
+        setSelectedPayslip(res.data);
+        setShowPayslipModal(true);
+      } else {
+        throw new Error('Could not retrieve payslip details');
+      }
     } catch (err: any) {
-      toast.show(err.message, 'error');
-      toast.error(err.message);
+      toast.error(err.message || 'Could not retrieve payslip details');
     }
   };
 
@@ -128,9 +126,6 @@ export const TrainerPayslips: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#006FFF]/20 text-sky-300 border border-sky-400/30">
-                    Payer: {activeAssignment.salaryPayer === 'DIGITALGHURU' ? 'Central DigitalGhuru' : 'Franchise Partner'}
-                  </span>
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                     Active
                   </span>

@@ -114,16 +114,14 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
     try {
       setLoadingSalary(true);
       const [assignRes, payRes] = await Promise.all([
-        apiFetch(`/payroll/assignments?staffProfileId=${staffId}`),
-        apiFetch(`/payroll/records?staffProfileId=${staffId}`),
+        apiFetch<any>(`/payroll/assignments?staffProfileId=${staffId}`),
+        apiFetch<any>(`/payroll/records?staffProfileId=${staffId}`),
       ]);
-      if (assignRes.ok) {
-        const assignData = await assignRes.json();
-        setTrainerSalaryAssignments(assignData.data || []);
+      if (assignRes) {
+        setTrainerSalaryAssignments(assignRes.data || []);
       }
-      if (payRes.ok) {
-        const payData = await payRes.json();
-        setTrainerPayslips(payData.records || payData.data || []);
+      if (payRes) {
+        setTrainerPayslips(payRes.records || payRes.data || []);
       }
     } catch {
       // ignore
@@ -134,10 +132,9 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
 
   const handleOpenPayslip = async (recordId: string) => {
     try {
-      const res = await apiFetch(`/payroll/records/${recordId}/payslip`);
-      if (res.ok) {
-        const json = await res.json();
-        setSelectedPayslipData(json.data);
+      const res = await apiFetch<any>(`/payroll/records/${recordId}/payslip`);
+      if (res?.data) {
+        setSelectedPayslipData(res.data);
         setShowPayslipModal(true);
       } else {
         toast.error('Could not load payslip details');

@@ -66,13 +66,11 @@ export const FranchisePayrollStatus: React.FC = () => {
       if (selectedYear) params.append('salaryYear', String(selectedYear));
       if (searchQuery.trim()) params.append('search', searchQuery.trim());
 
-      const res = await apiFetch(`/payroll/franchise-status?${params.toString()}`);
-      if (!res.ok) {
-        throw new Error('Failed to load trainer payroll statuses.');
-      }
-      const json = await res.json();
-      if (json.success && Array.isArray(json.data)) {
-        setTrainersStatus(json.data);
+      const res = await apiFetch<any>(`/payroll/franchise-status?${params.toString()}`);
+      if (res?.success && Array.isArray(res.data)) {
+        setTrainersStatus(res.data);
+      } else if (Array.isArray(res)) {
+        setTrainersStatus(res);
       } else {
         setTrainersStatus([]);
       }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { apiFetch } from '../services/api';
+import { apiFetch, getAuthToken } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency } from '@tuition/shared';
@@ -8,7 +8,6 @@ import {
   TrainerSalaryAssignment,
   PayrollDashboardSummary,
   PayslipData,
-  SalaryPayer,
   PayrollStatus,
   PayrollPaymentStatus,
 } from '../types';
@@ -57,7 +56,6 @@ export const PayrollManagement: React.FC = () => {
   const [selectedMonth, setSelectedMonth] = useState<number>(now.getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState<number>(now.getFullYear());
   const [selectedFranchiseId, setSelectedFranchiseId] = useState<string>('ALL');
-  const [selectedSalaryPayer, setSelectedSalaryPayer] = useState<string>('ALL');
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'register' | 'assignments'>('register');
@@ -95,11 +93,11 @@ export const PayrollManagement: React.FC = () => {
   // Load franchises (for Super Admin selector)
   useEffect(() => {
     if (isSuperAdmin) {
-      apiFetch('/franchises')
-        .then((r) => r.json())
+      apiFetch<any>('/franchises')
         .then((res) => {
-          if (res.success && Array.isArray(res.data)) {
-            setFranchises(res.data.map((f: any) => ({ id: f.id, name: f.name, code: f.code })));
+          const list = res?.data?.franchises || res?.franchises || (Array.isArray(res?.data) ? res.data : []);
+          if (Array.isArray(list)) {
+            setFranchises(list.map((f: any) => ({ id: f.id, name: f.name, code: f.code })));
           }
         })
         .catch(() => { });
@@ -109,13 +107,11 @@ export const PayrollManagement: React.FC = () => {
   // Load trainers for salary assignment modal
   const loadTrainers = async () => {
     try {
-      const res = await apiFetch('/staff');
-      if (res.ok) {
-        const data = await res.json();
-        setTrainers(data.data || []);
-      }
-    } catch {
-      // fallback
+      const res = await apiFetch<any>('/staff');
+      const list = res?.data?.staff || res?.staff || (Array.isArray(res?.data) ? res.data : []);
+      setTrainers(list);
+    } catch (err: any) {
+      console.error('Failed to load trainers for salary config:', err);
     }
   };
 
@@ -131,12 +127,10 @@ export const PayrollManagement: React.FC = () => {
       if (selectedMonth) params.append('salaryMonth', String(selectedMonth));
       if (selectedYear) params.append('salaryYear', String(selectedYear));
       if (isSuperAdmin && selectedFranchiseId !== 'ALL') params.append('franchiseId', selectedFranchiseId);
-      if (selectedSalaryPayer !== 'ALL') params.append('salaryPayer', selectedSalaryPayer);
 
-      const res = await apiFetch(`/payroll/dashboard-summary?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        setSummary(json.data);
+      const res = await apiFetch<any>(`/payroll/dashboard-summary?${params.toString()}`);
+      if (res?.data) {
+        setSummary(res.data);
       }
     } catch (err: any) {
       console.error('Error fetching payroll summary:', err);
@@ -153,18 +147,16 @@ export const PayrollManagement: React.FC = () => {
       params.append('salaryMonth', String(selectedMonth));
       params.append('salaryYear', String(selectedYear));
       if (isSuperAdmin && selectedFranchiseId !== 'ALL') params.append('franchiseId', selectedFranchiseId);
-      if (selectedSalaryPayer !== 'ALL') params.append('salaryPayer', selectedSalaryPayer);
       if (selectedPaymentStatus !== 'ALL') params.append('paymentStatus', selectedPaymentStatus);
       if (searchQuery.trim()) params.append('search', searchQuery.trim());
       params.append('page', String(currentPage));
       params.append('limit', '15');
 
-      const res = await apiFetch(`/payroll/records?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        setPayrollRecords(json.records || []);
-        setTotalPages(json.totalPages || 1);
-        setTotalCount(json.total || 0);
+      const res = await apiFetch<any>(`/payroll/records?${params.toString()}`);
+      if (res) {
+        setPayrollRecords(res.records || res.data?.records || []);
+        setTotalPages(res.totalPages || res.data?.totalPages || 1);
+        setTotalCount(res.total || res.data?.total || 0);
       }
     } catch (err: any) {
       toast.error('Failed to load payroll records');
@@ -179,13 +171,11 @@ export const PayrollManagement: React.FC = () => {
       setLoading(true);
       const params = new URLSearchParams();
       if (isSuperAdmin && selectedFranchiseId !== 'ALL') params.append('franchiseId', selectedFranchiseId);
-      if (selectedSalaryPayer !== 'ALL') params.append('salaryPayer', selectedSalaryPayer);
       if (searchQuery.trim()) params.append('search', searchQuery.trim());
 
-      const res = await apiFetch(`/payroll/assignments?${params.toString()}`);
-      if (res.ok) {
-        const json = await res.json();
-        setSalaryAssignments(json.data || []);
+      const res = await apiFetch<any>(`/payroll/assignments?${params.toString()}`);
+      if (res) {
+        setSalaryAssignments(res.data || []);
       }
     } catch (err: any) {
       toast.error('Failed to load salary configurations');
@@ -206,7 +196,6 @@ export const PayrollManagement: React.FC = () => {
     selectedMonth,
     selectedYear,
     selectedFranchiseId,
-    selectedSalaryPayer,
     selectedPaymentStatus,
     activeTab,
     currentPage,
@@ -227,13 +216,15 @@ export const PayrollManagement: React.FC = () => {
   // View Payslip Handler
   const handleOpenPayslip = async (recordId: string) => {
     try {
-      const res = await apiFetch(`/payroll/records/${recordId}/payslip`);
-      if (!res.ok) throw new Error('Could not retrieve payslip');
-      const json = await res.json();
-      setPayslipData(json.data);
-      setShowPayslipModal(true);
+      const res = await apiFetch<any>(`/payroll/records/${recordId}/payslip`);
+      if (res?.data) {
+        setPayslipData(res.data);
+        setShowPayslipModal(true);
+      } else {
+        throw new Error('Could not retrieve payslip');
+      }
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || 'Could not retrieve payslip');
     }
   };
 
@@ -244,9 +235,11 @@ export const PayrollManagement: React.FC = () => {
       if (selectedMonth) params.append('salaryMonth', String(selectedMonth));
       if (selectedYear) params.append('salaryYear', String(selectedYear));
       if (isSuperAdmin && selectedFranchiseId !== 'ALL') params.append('franchiseId', selectedFranchiseId);
-      if (selectedSalaryPayer !== 'ALL') params.append('salaryPayer', selectedSalaryPayer);
 
-      const res = await apiFetch(`/payroll/export/csv?${params.toString()}`);
+      const token = getAuthToken();
+      const res = await fetch(`/api/payroll/export/csv?${params.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (!res.ok) throw new Error('CSV Export failed');
 
       const blob = await res.blob();
@@ -267,16 +260,12 @@ export const PayrollManagement: React.FC = () => {
   // Inline Approve Quick Action
   const handleQuickApprove = async (recordId: string) => {
     try {
-      const res = await apiFetch(`/payroll/records/${recordId}/approve`, { method: 'POST' });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Approval failed');
-      }
+      await apiFetch(`/payroll/records/${recordId}/approve`, { method: 'POST' });
       toast.success('Payroll record approved and calculations locked.');
       fetchPayrollRecords();
       fetchSummary();
     } catch (err: any) {
-      toast.error(err.message);
+      toast.error(err.message || 'Approval failed');
     }
   };
 
@@ -330,7 +319,7 @@ export const PayrollManagement: React.FC = () => {
 
       {/* Primary Month, Year & Multi-Tenant Filters */}
       <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isSuperAdmin ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-3`}>
           {/* Month */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
@@ -396,25 +385,6 @@ export const PayrollManagement: React.FC = () => {
               </select>
             </div>
           )}
-
-          {/* Salary Payer */}
-          <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">
-              Salary Payer
-            </label>
-            <select
-              value={selectedSalaryPayer}
-              onChange={(e) => {
-                setSelectedSalaryPayer(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-[#006FFF] bg-slate-50/50"
-            >
-              <option value="ALL">All Payers</option>
-              <option value="DIGITALGHURU">DigitalGhuru Central HQ</option>
-              <option value="FRANCHISE">Franchise Partner</option>
-            </select>
-          </div>
 
           {/* Payment Status Filter */}
           <div>
@@ -567,7 +537,6 @@ export const PayrollManagement: React.FC = () => {
                 <tr>
                   <th className="px-4 py-3.5">Payslip / Trainer</th>
                   <th className="px-4 py-3.5">Franchise & Branch</th>
-                  <th className="px-4 py-3.5">Payer</th>
                   <th className="px-4 py-3.5 text-right">Basic</th>
                   <th className="px-4 py-3.5 text-right">Gross</th>
                   <th className="px-4 py-3.5 text-right">Deductions</th>
@@ -582,14 +551,14 @@ export const PayrollManagement: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={12} className="py-12 text-center text-slate-400">
+                    <td colSpan={11} className="py-12 text-center text-slate-400">
                       <div className="w-6 h-6 border-2 border-[#006FFF]/20 border-t-[#006FFF] rounded-full animate-spin mx-auto mb-2" />
                       Loading monthly payroll entries...
                     </td>
                   </tr>
                 ) : payrollRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={12} className="py-12 text-center text-slate-400">
+                    <td colSpan={11} className="py-12 text-center text-slate-400">
                       <FileText className="w-8 h-8 mx-auto text-slate-300 mb-2" />
                       No payroll records generated for {monthNames[selectedMonth - 1]} {selectedYear}.
                       <div className="mt-2">
@@ -628,18 +597,6 @@ export const PayrollManagement: React.FC = () => {
                           </span>
                           <span className="text-[11px] text-slate-500">
                             {r.institute?.name}
-                          </span>
-                        </td>
-
-                        {/* Salary Payer */}
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${r.salaryPayer === 'DIGITALGHURU'
-                              ? 'bg-[#006FFF]/10 text-[#006FFF]'
-                              : 'bg-slate-200 text-slate-700'
-                              }`}
-                          >
-                            {r.salaryPayer === 'DIGITALGHURU' ? 'Central' : 'Franchise'}
                           </span>
                         </td>
 
@@ -804,7 +761,6 @@ export const PayrollManagement: React.FC = () => {
                 <tr>
                   <th className="px-4 py-3.5">Trainer Name & Code</th>
                   <th className="px-4 py-3.5">Franchise & Campus</th>
-                  <th className="px-4 py-3.5">Payer</th>
                   <th className="px-4 py-3.5 text-right">Basic Monthly</th>
                   <th className="px-4 py-3.5 text-right">Allowances</th>
                   <th className="px-4 py-3.5 text-right">Fixed Deductions</th>
@@ -817,14 +773,14 @@ export const PayrollManagement: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-slate-400">
                       <div className="w-6 h-6 border-2 border-[#006FFF]/20 border-t-[#006FFF] rounded-full animate-spin mx-auto mb-2" />
                       Loading salary configurations...
                     </td>
                   </tr>
                 ) : salaryAssignments.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-slate-400">
+                    <td colSpan={9} className="py-12 text-center text-slate-400">
                       No salary assignments configured yet.
                       <div className="mt-2">
                         <button
@@ -860,17 +816,6 @@ export const PayrollManagement: React.FC = () => {
                           </span>
                           <span className="text-[11px] text-slate-500">
                             {a.institute?.name}
-                          </span>
-                        </td>
-
-                        <td className="px-4 py-3">
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${a.salaryPayer === 'DIGITALGHURU'
-                              ? 'bg-[#006FFF]/10 text-[#006FFF]'
-                              : 'bg-slate-200 text-slate-700'
-                              }`}
-                          >
-                            {a.salaryPayer === 'DIGITALGHURU' ? 'Central HQ' : 'Franchise Partner'}
                           </span>
                         </td>
 
