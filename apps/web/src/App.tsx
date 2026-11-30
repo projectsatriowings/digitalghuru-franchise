@@ -39,6 +39,8 @@ const ProgressReviewsManagement = lazy(() => import('./pages/ProgressReviewsMana
 const MessagingInbox = lazy(() => import('./pages/MessagingInbox').then((m) => ({ default: m.MessagingInbox })));
 const FeesManagement = lazy(() => import('./pages/FeesManagement').then((m) => ({ default: m.FeesManagement })));
 const RecordedSessions = lazy(() => import('./pages/RecordedSessions').then((m) => ({ default: m.RecordedSessions })));
+const PayrollManagement = lazy(() => import('./pages/PayrollManagement').then((m) => ({ default: m.PayrollManagement })));
+const TrainerPayslips = lazy(() => import('./pages/TrainerPayslips').then((m) => ({ default: m.TrainerPayslips })));
 
 const getDefaultTabForRole = (role?: string): string => {
   switch (role) {
@@ -67,13 +69,13 @@ const isTabAllowedForRole = (tab: string, role?: string, devMode?: boolean): boo
   }
   switch (role) {
     case 'SUPER_ADMIN':
-      return ['super_admin_dashboard', 'franchise_management', 'course_management', 'monthly_settlements', 'staff', 'students', 'academics', 'exams', 'fees', 'recorded_sessions'].includes(tab);
+      return ['super_admin_dashboard', 'franchise_management', 'course_management', 'monthly_settlements', 'payroll', 'staff', 'students', 'academics', 'exams', 'fees', 'recorded_sessions'].includes(tab);
     case 'FRANCHISE_OWNER':
-      return ['franchise_owner_dashboard', 'franchise_courses', 'franchise_branches', 'franchise_royalties', 'franchise_agreements', 'monthly_settlements', 'academic_dashboard', 'students', 'staff', 'staff_attendance', 'academics', 'exams', 'question_generator', 'fees', 'messaging', 'progress_reviews'].includes(tab) || tab.startsWith('franchise_');
+      return ['franchise_owner_dashboard', 'franchise_courses', 'franchise_branches', 'franchise_royalties', 'franchise_agreements', 'monthly_settlements', 'payroll', 'academic_dashboard', 'students', 'staff', 'staff_attendance', 'academics', 'exams', 'question_generator', 'fees', 'messaging', 'progress_reviews'].includes(tab) || tab.startsWith('franchise_');
     case 'ACADEMIC_ADMIN':
-      return ['academic_dashboard', 'franchise_courses', 'staff', 'staff_attendance', 'students', 'academics', 'exams', 'question_generator', 'progress_reviews', 'messaging', 'fees'].includes(tab);
+      return ['academic_dashboard', 'franchise_courses', 'payroll', 'staff', 'staff_attendance', 'students', 'academics', 'exams', 'question_generator', 'progress_reviews', 'messaging', 'fees'].includes(tab);
     case 'STAFF':
-      return ['my_attendance', 'attendance', 'academic_dashboard', 'exams', 'materials', 'homework', 'progress_reviews', 'messaging', 'recorded_sessions'].includes(tab);
+      return ['my_attendance', 'my_payslips', 'attendance', 'academic_dashboard', 'exams', 'materials', 'homework', 'progress_reviews', 'messaging', 'recorded_sessions'].includes(tab);
     case 'PARENT':
       return tab === 'parent_portal' || tab.startsWith('parent_') || tab === 'progress_reviews' || tab === 'recorded_sessions';
     case 'STUDENT':
@@ -252,6 +254,14 @@ const AppContent: React.FC = () => {
 
                 {currentTab === 'monthly_settlements' && (user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER') && (
                   <MonthlySettlements />
+                )}
+
+                {currentTab === 'payroll' && (user.role === 'SUPER_ADMIN' || user.role === 'FRANCHISE_OWNER' || user.role === 'ACADEMIC_ADMIN') && (
+                  <PayrollManagement />
+                )}
+
+                {currentTab === 'my_payslips' && user.role === 'STAFF' && (
+                  <TrainerPayslips />
                 )}
 
                 {currentTab === 'franchise_courses' && (user.role === 'FRANCHISE_OWNER' || user.role === 'ACADEMIC_ADMIN' || user.role === 'SUPER_ADMIN') && (

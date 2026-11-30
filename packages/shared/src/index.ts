@@ -260,6 +260,52 @@ export function formatCurrency(
   return `₹${sep}${formatted}`;
 }
 
+// Payroll Enums and Types
+export const SalaryPayer = {
+  DIGITALGHURU: 'DIGITALGHURU',
+  FRANCHISE: 'FRANCHISE',
+} as const;
+export type SalaryPayer = (typeof SalaryPayer)[keyof typeof SalaryPayer];
+
+export const SalaryType = {
+  MONTHLY: 'MONTHLY',
+} as const;
+export type SalaryType = (typeof SalaryType)[keyof typeof SalaryType];
+
+export const PayrollStatus = {
+  DRAFT: 'DRAFT',
+  PENDING_APPROVAL: 'PENDING_APPROVAL',
+  APPROVED: 'APPROVED',
+  PARTIALLY_PAID: 'PARTIALLY_PAID',
+  PAID: 'PAID',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type PayrollStatus = (typeof PayrollStatus)[keyof typeof PayrollStatus];
+
+export const PayrollPaymentStatus = {
+  UNPAID: 'UNPAID',
+  PARTIALLY_PAID: 'PARTIALLY_PAID',
+  PAID: 'PAID',
+} as const;
+export type PayrollPaymentStatus = (typeof PayrollPaymentStatus)[keyof typeof PayrollPaymentStatus];
+
+export const PayrollAdjustmentType = {
+  ADDITION: 'ADDITION',
+  DEDUCTION: 'DEDUCTION',
+} as const;
+export type PayrollAdjustmentType = (typeof PayrollAdjustmentType)[keyof typeof PayrollAdjustmentType];
+
+export const PayrollAdjustmentCategory = {
+  BONUS: 'BONUS',
+  INCENTIVE: 'INCENTIVE',
+  OVERTIME: 'OVERTIME',
+  ATTENDANCE_ADJUSTMENT: 'ATTENDANCE_ADJUSTMENT',
+  UNPAID_LEAVE: 'UNPAID_LEAVE',
+  ADVANCE_RECOVERY: 'ADVANCE_RECOVERY',
+  OTHER: 'OTHER',
+} as const;
+export type PayrollAdjustmentCategory = (typeof PayrollAdjustmentCategory)[keyof typeof PayrollAdjustmentCategory];
+
 // Export Shared Design Tokens
 export * from './theme.js';
 export * from './voiceMatching.js';

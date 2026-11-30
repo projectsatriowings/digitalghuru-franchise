@@ -42,7 +42,13 @@ import {
   Sparkles,
   RefreshCw,
   Camera,
+  DollarSign,
+  Wallet,
+  Receipt,
 } from 'lucide-react';
+import { formatCurrency } from '@tuition/shared';
+import { PayslipModal } from '../payroll/PayslipModal';
+import { SalaryConfigModal } from '../payroll/SalaryConfigModal';
 
 interface StaffProfileViewProps {
   staffId: string;
@@ -60,7 +66,8 @@ type TabType =
   | 'qualifications'
   | 'assignments'
   | 'documents'
-  | 'account';
+  | 'account'
+  | 'salary';
 
 export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
   staffId,
@@ -90,6 +97,58 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
   // Photo upload ref
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
+
+  // Salary & Payroll state
+  const [trainerSalaryAssignments, setTrainerSalaryAssignments] = useState<any[]>([]);
+  const [loadingSalary, setLoadingSalary] = useState(false);
+  const [showSalaryModal, setShowSalaryModal] = useState(false);
+  const [trainerPayslips, setTrainerPayslips] = useState<any[]>([]);
+  const [selectedPayslipData, setSelectedPayslipData] = useState<any | null>(null);
+  const [showPayslipModal, setShowPayslipModal] = useState(false);
+
+  const fetchSalaryDetails = async () => {
+    if (!staffId) return;
+    try {
+      setLoadingSalary(true);
+      const [assignRes, payRes] = await Promise.all([
+        apiFetch(`/payroll/assignments?staffProfileId=${staffId}`),
+        apiFetch(`/payroll/records?staffProfileId=${staffId}`),
+      ]);
+      if (assignRes.ok) {
+        const assignData = await assignRes.json();
+        setTrainerSalaryAssignments(assignData.data || []);
+      }
+      if (payRes.ok) {
+        const payData = await payRes.json();
+        setTrainerPayslips(payData.records || payData.data || []);
+      }
+    } catch {
+      // ignore
+    } finally {
+      setLoadingSalary(false);
+    }
+  };
+
+  const handleOpenPayslip = async (recordId: string) => {
+    try {
+      const res = await apiFetch(`/payroll/records/${recordId}/payslip`);
+      if (res.ok) {
+        const json = await res.json();
+        setSelectedPayslipData(json.data);
+        setShowPayslipModal(true);
+      } else {
+        toast.show('Could not load payslip details', 'error');
+      }
+    } catch (err: any) {
+      toast.show(err.message || 'Failed to fetch payslip', 'error');
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'salary') {
+      fetchSalaryDetails();
+    }
+  }, [activeTab, staffId]);
 
   // Edit personal details mode
   const [editingPersonal, setEditingPersonal] = useState(false);
@@ -993,6 +1052,7 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
             icon: BookOpen,
           },
           { id: 'documents', label: `Documents (${staff.documents?.length || 0})`, icon: FileText },
+          { id: 'salary', label: 'Salary & Compensation', icon: DollarSign },
           { id: 'account', label: 'Account & Access', icon: Key },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -2743,6 +2803,285 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
         </div>
       )}
 
+      {/* Salary & Compensation Tab */}
+      {activeTab === 'salary' && (
+        <div className="space-y-6">
+          {/* Active Structure Card */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#F1F5F9]">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-bold text-[#0F172A] flex items-center gap-2">
+                    <DollarSign className="w-5 h-5 text-emerald-600" /> Current Salary Structure
+                  </h3>
+                  {trainerSalaryAssignments.find((a) => a.isActive) ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                      ACTIVE
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                      NOT CONFIGURED
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-[#64748B] mt-1">
+                  Configured monthly compensation, fixed allowances, and statutory deductions for this trainer.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowSalaryModal(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[#006FFF] hover:bg-[#0058D4] text-white text-xs font-semibold rounded-xl transition shadow-sm"
+              >
+                <DollarSign className="w-4 h-4" />
+                <span>
+                  {trainerSalaryAssignments.find((a) => a.isActive)
+                    ? 'Revise Salary Structure'
+                    : 'Configure Salary'}
+                </span>
+              </button>
+            </div>
+
+            {loadingSalary ? (
+              <div className="py-12 flex flex-col items-center justify-center text-xs text-[#64748B]">
+                <RefreshCw className="w-5 h-5 animate-spin text-[#006FFF] mb-2" />
+                Loading salary configurations...
+              </div>
+            ) : trainerSalaryAssignments.find((a) => a.isActive) ? (
+              <div className="pt-5 space-y-6">
+                {(() => {
+                  const activeAssignment = trainerSalaryAssignments.find((a) => a.isActive);
+                  return (
+                    <>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div className="bg-[#FAF8F5] border border-[#E2E8F0] p-4 rounded-xl">
+                          <span className="text-[11px] font-semibold text-[#64748B] uppercase">Salary Payer</span>
+                          <p className="text-sm font-bold text-[#0F172A] mt-1 flex items-center gap-1.5">
+                            <Building className="w-4 h-4 text-[#006FFF]" />
+                            {activeAssignment.salaryPayer === 'DIGITALGHURU' ? 'DigitalGhuru Central' : 'Franchise Partner'}
+                          </p>
+                        </div>
+                        <div className="bg-[#FAF8F5] border border-[#E2E8F0] p-4 rounded-xl">
+                          <span className="text-[11px] font-semibold text-[#64748B] uppercase">Basic Monthly</span>
+                          <p className="text-sm font-bold text-[#0F172A] mt-1">
+                            {formatCurrency(Number(activeAssignment.basicSalary) || 0)}
+                          </p>
+                        </div>
+                        <div className="bg-[#FAF8F5] border border-[#E2E8F0] p-4 rounded-xl">
+                          <span className="text-[11px] font-semibold text-[#64748B] uppercase">Monthly Allowances</span>
+                          <p className="text-sm font-bold text-emerald-600 mt-1">
+                            +{formatCurrency(Number(activeAssignment.allowances) || 0)}
+                          </p>
+                        </div>
+                        <div className="bg-[#FAF8F5] border border-[#E2E8F0] p-4 rounded-xl">
+                          <span className="text-[11px] font-semibold text-[#64748B] uppercase">Fixed Deductions</span>
+                          <p className="text-sm font-bold text-rose-600 mt-1">
+                            -{formatCurrency(Number(activeAssignment.fixedDeductions) || 0)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+                            ₹
+                          </div>
+                          <div>
+                            <span className="text-xs font-semibold text-emerald-900 uppercase">Effective Net Monthly Salary</span>
+                            <p className="text-xl font-black text-emerald-700">
+                              {formatCurrency(
+                                (Number(activeAssignment.basicSalary) || 0) +
+                                (Number(activeAssignment.allowances) || 0) -
+                                (Number(activeAssignment.fixedDeductions) || 0)
+                              )}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right text-xs text-[#64748B]">
+                          <p>
+                            <span className="font-semibold text-[#0F172A]">Effective From:</span>{' '}
+                            {activeAssignment.effectiveFrom
+                              ? new Date(activeAssignment.effectiveFrom).toLocaleDateString('en-IN', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                })
+                              : 'Immediate'}
+                          </p>
+                          {activeAssignment.remarks && (
+                            <p className="mt-1 italic text-[11px]">"{activeAssignment.remarks}"</p>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
+              <div className="py-8 text-center">
+                <Wallet className="w-10 h-10 text-[#94A3B8] mx-auto mb-2 opacity-50" />
+                <p className="text-xs font-medium text-[#64748B]">
+                  No active salary structure found for this trainer. Click "Configure Salary" to set up basic pay, allowances, and payer.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Salary Assignment History */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
+            <h3 className="text-sm font-bold text-[#0F172A] mb-3 flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#006FFF]" /> Salary Configuration History
+            </h3>
+            {trainerSalaryAssignments.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-4">No historical salary revisions recorded.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAF8F5] text-[#64748B] border-b border-[#E2E8F0]">
+                    <tr>
+                      <th className="py-2.5 px-3 font-semibold">Effective Date</th>
+                      <th className="py-2.5 px-3 font-semibold">Payer</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Basic</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Allowances</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Deductions</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Net Monthly</th>
+                      <th className="py-2.5 px-3 font-semibold text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {trainerSalaryAssignments.map((a: any) => {
+                      const net =
+                        (Number(a.basicSalary) || 0) +
+                        (Number(a.allowances) || 0) -
+                        (Number(a.fixedDeductions) || 0);
+                      return (
+                        <tr key={a.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-3 font-medium text-[#0F172A]">
+                            {a.effectiveFrom
+                              ? new Date(a.effectiveFrom).toLocaleDateString('en-IN')
+                              : '-'}
+                          </td>
+                          <td className="py-2.5 px-3 text-[#64748B]">
+                            {a.salaryPayer === 'DIGITALGHURU' ? 'DigitalGhuru' : 'Franchise'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-medium text-[#0F172A]">
+                            {formatCurrency(Number(a.basicSalary) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right text-emerald-600">
+                            +{formatCurrency(Number(a.allowances) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right text-rose-600">
+                            -{formatCurrency(Number(a.fixedDeductions) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold text-emerald-700">
+                            {formatCurrency(net)}
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                a.isActive
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {a.isActive ? 'Active' : 'Archived'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Processed Payroll Records & Payslips */}
+          <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 shadow-sm">
+            <h3 className="text-sm font-bold text-[#0F172A] mb-3 flex items-center gap-2">
+              <Receipt className="w-4 h-4 text-[#006FFF]" /> Processed Payroll Records & Payslips
+            </h3>
+            {trainerPayslips.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-4">No monthly payroll records generated for this trainer yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#FAF8F5] text-[#64748B] border-b border-[#E2E8F0]">
+                    <tr>
+                      <th className="py-2.5 px-3 font-semibold">Salary Month</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Gross</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Net Payable</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Paid</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Balance</th>
+                      <th className="py-2.5 px-3 font-semibold text-center">Payment Status</th>
+                      <th className="py-2.5 px-3 font-semibold text-center">Payroll Status</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {trainerPayslips.map((p: any) => {
+                      const monthNames = [
+                        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+                        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+                      ];
+                      return (
+                        <tr key={p.id} className="hover:bg-[#F8FAFC]">
+                          <td className="py-2.5 px-3 font-bold text-[#0F172A]">
+                            {monthNames[p.salaryMonth - 1]} {p.salaryYear}
+                          </td>
+                          <td className="py-2.5 px-3 text-right text-[#0F172A]">
+                            {formatCurrency(Number(p.grossSalary) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold text-emerald-700">
+                            {formatCurrency(Number(p.netPayable) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold text-emerald-600">
+                            {formatCurrency(Number(p.amountPaid) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-semibold text-rose-600">
+                            {formatCurrency(Number(p.remainingBalance) || 0)}
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                p.paymentStatus === 'PAID'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : p.paymentStatus === 'PARTIALLY_PAID'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-rose-100 text-rose-800'
+                              }`}
+                            >
+                              {p.paymentStatus}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-center">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                              {p.status}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenPayslip(p.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#0F172A] text-xs font-semibold rounded-lg transition"
+                            >
+                              <FileText className="w-3.5 h-3.5 text-[#006FFF]" />
+                              <span>Payslip</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Qualification Modal */}
       {showQualModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
@@ -3104,6 +3443,54 @@ export const StaffProfileView: React.FC<StaffProfileViewProps> = ({
             </form>
           </div>
         </div>
+      )}
+
+      {showSalaryModal && staff && (
+        <SalaryConfigModal
+          isOpen={showSalaryModal}
+          onClose={() => setShowSalaryModal(false)}
+          onSuccess={() => {
+            setShowSalaryModal(false);
+            fetchSalaryDetails();
+            toast.show('Salary configuration saved successfully', 'success');
+          }}
+          staffList={[
+            {
+              id: staff.id,
+              employeeCode: staff.employeeCode,
+              designation: staff.designation,
+              user: {
+                fullName: staff.user?.fullName || 'Trainer',
+                email: staff.user?.email,
+              },
+              institute: staff.institute,
+            },
+          ]}
+          preSelectedStaffId={staff.id}
+          initialData={
+            trainerSalaryAssignments.find((a) => a.isActive)
+              ? {
+                  salaryPayer: trainerSalaryAssignments.find((a) => a.isActive)?.salaryPayer,
+                  basicSalary: trainerSalaryAssignments.find((a) => a.isActive)?.basicSalary,
+                  allowances: trainerSalaryAssignments.find((a) => a.isActive)?.allowances,
+                  fixedDeductions: trainerSalaryAssignments.find((a) => a.isActive)?.fixedDeductions,
+                  effectiveFrom: trainerSalaryAssignments.find((a) => a.isActive)?.effectiveFrom?.split('T')[0],
+                  remarks: trainerSalaryAssignments.find((a) => a.isActive)?.remarks,
+                }
+              : undefined
+          }
+        />
+      )}
+
+      {showPayslipModal && selectedPayslipData && (
+        <PayslipModal
+          isOpen={showPayslipModal}
+          onClose={() => {
+            setShowPayslipModal(false);
+            setSelectedPayslipData(null);
+          }}
+          payslip={selectedPayslipData}
+        />
       )}
     </div>
   );
