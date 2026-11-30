@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { formatCurrency } from '@tuition/shared';
 import { getBatchFeeMilestoneDates, getDefaultFeeDueDates } from '../utils/feeDates';
+import { OfficialReceiptModal } from '../components/OfficialReceiptModal';
 import {
   CreditCard,
   Plus,
@@ -995,7 +996,17 @@ export const FeesManagement: React.FC = () => {
 
                       return (
                         <tr key={p.id} className="hover:bg-[#F8FAFC]/50 transition-colors">
-                          <td className="py-3 px-4 font-mono font-bold text-[#006FFF]">{p.receiptNumber}</td>
+                          <td className="py-3 px-4">
+                            <button
+                              type="button"
+                              onClick={() => openReceipt(p.id)}
+                              className="font-mono font-bold text-[#006FFF] hover:text-[#0052cc] hover:underline flex items-center gap-1.5 text-left cursor-pointer group"
+                              title="Click to view & print Official Digital Ghuru Receipt"
+                            >
+                              <Printer className="w-3.5 h-3.5 text-[#006FFF] group-hover:scale-110 transition-transform" />
+                              <span>{p.receiptNumber}</span>
+                            </button>
+                          </td>
                           <td className="py-3 px-4 font-semibold text-[#0F172A]">
                             {p.student?.firstName} {p.student?.lastName}
                           </td>
@@ -1031,10 +1042,12 @@ export const FeesManagement: React.FC = () => {
                           <td className="py-3 px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => openReceipt(p.id)}
-                                className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#006FFF]/10 hover:bg-[#006FFF] text-[#006FFF] hover:text-white border border-[#E2E8F0] transition-all flex items-center gap-1 shadow-sm"
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#006FFF] hover:bg-[#0058D4] text-white transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+                                title="Print Official Receipt"
                               >
-                                <Printer className="w-3 h-3" /> Receipt
+                                <Printer className="w-3.5 h-3.5" /> View Receipt
                               </button>
 
                               {isAdmin && netRetained > 0 && (
@@ -1366,137 +1379,16 @@ export const FeesManagement: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL 2: PRINT-FRIENDLY RECEIPT PREVIEW */}
+      {/* MODAL 2: PRINT-FRIENDLY OFFICIAL FEE RECEIPT */}
       {/* ========================================================================= */}
-      {showReceiptModal && activeReceipt && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white border border-[#E2E8F0] rounded-3xl w-full max-w-2xl p-6 sm:p-8 space-y-6 shadow-2xl relative my-8">
-            <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3 no-print">
-              <span className="text-xs font-bold text-[#64748B] uppercase tracking-wider flex items-center gap-1.5">
-                <Receipt className="w-4 h-4 text-[#64748B]" /> Official Fee Receipt
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-[#006FFF] hover:bg-[#0058D4] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm"
-                >
-                  <Printer className="w-4 h-4" /> Print / Save PDF
-                </button>
-                <button
-                  onClick={() => setShowReceiptModal(false)}
-                  className="text-[#94A3B8] hover:text-[#0F172A] p-1"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Printable Receipt Box */}
-            <div id="tuition-receipt" className="p-6 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] space-y-6">
-              {/* Receipt Header */}
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between border-b border-[#E2E8F0] pb-4 gap-4">
-                <div>
-                  <h2 className="text-xl font-black text-[#0F172A]">{activeReceipt.institute?.name}</h2>
-                  <p className="text-xs text-[#64748B] mt-0.5">{activeReceipt.institute?.address || 'Course Center'}</p>
-                  <p className="text-xs text-[#64748B]">
-                    Phone: {activeReceipt.institute?.phone || 'N/A'} &bull; Email: {activeReceipt.institute?.email || 'N/A'}
-                  </p>
-                </div>
-                <div className="sm:text-right">
-                  <span className="text-xs font-mono uppercase tracking-widest text-[#006FFF] font-bold block">
-                    {activeReceipt.receiptNumber}
-                  </span>
-                  <span className="text-xs text-[#94A3B8] mt-1 block">
-                    Date: {new Date(activeReceipt.receiptDate).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-              </div>
-
-              {/* Student Details */}
-              <div className="grid grid-cols-2 gap-4 text-xs bg-white p-4 rounded-xl border border-[#E2E8F0]">
-                <div>
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Student Name</span>
-                  <span className="text-[#0F172A] font-bold text-sm">{activeReceipt.student?.fullName}</span>
-                </div>
-                <div>
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Admission No</span>
-                  <span className="text-[#0F172A] font-mono font-bold text-sm">{activeReceipt.student?.admissionNumber}</span>
-                </div>
-                <div>
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Batch / Section</span>
-                  <span className="text-[#0F172A] font-medium">{activeReceipt.student?.batchName}</span>
-                </div>
-                <div>
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Academic Year</span>
-                  <span className="text-[#0F172A] font-medium">{activeReceipt.student?.academicYear}</span>
-                </div>
-              </div>
-
-              {/* Fee Transaction Ledger */}
-              <div className="space-y-3">
-                <table className="w-full text-xs text-left bg-white rounded-xl overflow-hidden border border-[#E2E8F0]">
-                  <thead className="bg-[#F8FAFC] text-[#64748B] uppercase text-[10px] font-bold border-b border-[#E2E8F0]">
-                    <tr>
-                      <th className="py-2.5 px-3">Description</th>
-                      <th className="py-2.5 px-3 text-right">Total Payable</th>
-                      <th className="py-2.5 px-3 text-right">Prior Paid</th>
-                      <th className="py-2.5 px-3 text-right">Current Paid</th>
-                      <th className="py-2.5 px-3 text-right">Remaining Due</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFEBE9]">
-                    <tr>
-                      <td className="py-3 px-3">
-                        <span className="font-bold text-[#0F172A] block">{activeReceipt.feeDetails?.feeName}</span>
-                        <span className="text-[11px] text-[#64748B]">{activeReceipt.feeDetails?.termLabel}</span>
-                      </td>
-                      <td className="py-3 px-3 text-right text-[#0F172A]">
-                        {formatCurrency(activeReceipt.feeDetails?.totalPayable)}
-                      </td>
-                      <td className="py-3 px-3 text-right text-[#64748B]">
-                        {formatCurrency(activeReceipt.feeDetails?.priorPaid)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-black text-emerald-800 text-sm">
-                        {formatCurrency(activeReceipt.feeDetails?.amountPaid)}
-                      </td>
-                      <td className="py-3 px-3 text-right font-bold text-amber-800">
-                        {formatCurrency(activeReceipt.feeDetails?.remainingBalanceAfter)}
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Payment Details */}
-              <div className="pt-3 border-t border-[#E2E8F0] grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Payment Method</span>
-                  <span className="text-[#0F172A] font-semibold">{activeReceipt.payment?.method}</span>
-                  {activeReceipt.payment?.transactionReference && (
-                    <span className="text-[11px] font-mono text-[#64748B] block mt-0.5">
-                      Ref: {activeReceipt.payment.transactionReference}
-                    </span>
-                  )}
-                </div>
-                <div className="text-right">
-                  <span className="text-[#94A3B8] block text-[10px] uppercase font-bold tracking-wider">Issued By</span>
-                  <span className="text-[#0F172A] font-semibold">{activeReceipt.payment?.recordedBy}</span>
-                  <span className="text-[10px] text-emerald-800 font-medium block mt-0.5">Payment Verified</span>
-                </div>
-              </div>
-
-              {/* Disclaimer */}
-              <div className="text-[10px] text-[#94A3B8] text-center pt-3 border-t border-[#E2E8F0]">
-                {activeReceipt.disclaimer}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <OfficialReceiptModal
+        isOpen={showReceiptModal && !!activeReceipt}
+        onClose={() => {
+          setShowReceiptModal(false);
+          setActiveReceipt(null);
+        }}
+        receiptData={activeReceipt}
+      />
 
       {/* ========================================================================= */}
       {/* MODAL 3: UPDATE COURSE FEE AMOUNT */}

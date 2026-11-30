@@ -386,4 +386,57 @@
     break-inside: auto;
     margin-bottom: 14pt;
   }
+
+  /* Dedicated Print-Friendly Layout for Official Fee Receipts */
+  body.official-receipt-modal-active > #root {
+    display: none !important;
+  }
+
+  body.official-receipt-modal-active {
+    background-color: #FFFFFF !important;
+    color: #0F172A !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.official-receipt-modal-active .official-receipt-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    background: #FFFFFF !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  body.official-receipt-modal-active .official-receipt-container {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  body.official-receipt-modal-active .official-receipt-no-print {
+    display: none !important;
+  }
+
+  #tuition-receipt {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
 }
